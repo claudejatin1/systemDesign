@@ -46,5 +46,49 @@
     }
   });
 
-  window.SD = { Progress };
+  // Shared chapter-page wiring: table of contents, "mark as done", reading bar, mobile menu.
+  function initChapter(chapterId) {
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => [...document.querySelectorAll(s)];
+    const lessons = $$("section.lesson[data-title]");
+    const tocList = $("#tocList");
+    lessons.forEach((s, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="#${s.id}" data-id="${s.id}"><span class="chk">${i + 1}</span>${s.dataset.title}</a>`;
+      tocList.appendChild(li);
+    });
+    function refresh() {
+      const done = Progress.chapter(chapterId).sections;
+      $$(".toc a[data-id]").forEach(a => {
+        const ok = !!done[a.dataset.id];
+        a.classList.toggle("complete", ok);
+        a.querySelector(".chk").textContent = ok ? "✓" : (lessons.findIndex(s => s.id === a.dataset.id) + 1);
+      });
+      $$(".mark-done").forEach(b => {
+        const ok = !!done[b.dataset.sec];
+        b.classList.toggle("done", ok);
+        b.textContent = ok ? "✓ Done" : "Mark as done";
+      });
+      $("#chapterPill").textContent = `${Progress.percent(chapterId, lessons.length)}% complete`;
+    }
+    $$(".mark-done").forEach(b => b.addEventListener("click", () => {
+      Progress.setSection(chapterId, b.dataset.sec, !Progress.chapter(chapterId).sections[b.dataset.sec]);
+      refresh();
+    }));
+    refresh();
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) $$(".toc a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    $$("section.lesson").forEach(s => io.observe(s));
+    addEventListener("scroll", () => {
+      const h = document.documentElement;
+      $("#readBar").style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100 + "%";
+    }, { passive: true });
+    $("#tocToggle").addEventListener("click", () => $("#toc").classList.toggle("open"));
+    $$(".toc a").forEach(a => a.addEventListener("click", () => $("#toc").classList.remove("open")));
+  }
+
+  window.SD = { Progress, initChapter };
 })();

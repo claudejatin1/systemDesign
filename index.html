@@ -28,7 +28,7 @@
 </header>
 
 <section class="hero">
-  <span class="tag live">Chapter 1 is live</span>
+  <span class="tag live">Chapters 1–2 are live</span>
   <h1>Learn system design by building it, one layer at a time.</h1>
   <p class="lead">An interactive study companion that follows the chapter structure of <em>System Design Interview: An Insider's Guide</em> (Vol. 1). Every chapter mixes short explanations with live simulators, animated diagrams, flashcards and a quiz, so you practise the trade-offs instead of just reading about them.</p>
   <div class="cta">
@@ -55,10 +55,10 @@
   </div>
 
   <div class="stats">
-    <div class="stat"><b>16</b><span>chapters planned</span></div>
-    <div class="stat"><b id="statSim">8</b><span>live simulators in Ch. 1</span></div>
-    <div class="stat"><b id="statDone">0%</b><span>of Chapter 1 completed</span></div>
-    <div class="stat"><b id="statQuiz">–</b><span>best Ch. 1 quiz score</span></div>
+    <div class="stat"><b><span id="statLive">2</span>/16</b><span>chapters available</span></div>
+    <div class="stat"><b id="statSim">16</b><span>interactive labs</span></div>
+    <div class="stat"><b id="statDone">0%</b><span>of available lessons done</span></div>
+    <div class="stat"><b id="statQuiz">–</b><span>best quiz scores (combined)</span></div>
   </div>
 </section>
 
@@ -75,7 +75,7 @@
 
 <section class="section-wrap" id="chapters">
   <h2>Chapters</h2>
-  <p class="sub">Chapter 1 is ready. The rest unlock as they're built.</p>
+  <p class="sub">Chapters 1 and 2 are ready. The rest unlock as they're built.</p>
   <div class="grid" id="chapterGrid"></div>
 </section>
 
@@ -86,8 +86,8 @@
 
 <script>
 const CHAPTERS = [
-  { n: 1, title: "Scale from zero to millions of users", blurb: "Grow a one-box app into a multi-tier, multi-region system: load balancers, replication, caching, CDN, queues and sharding.", href: "chapter-1.html", sections: 12 },
-  { n: 2, title: "Back-of-the-envelope estimation", blurb: "Powers of two, latency numbers, availability nines, and quick capacity maths." },
+  { n: 1, title: "Scale from zero to millions of users", blurb: "Grow a one-box app into a multi-tier, multi-region system: load balancers, replication, caching, CDN, queues and sharding.", href: "chapter-1.html", sections: 12, labs: 8 },
+  { n: 2, title: "Back-of-the-envelope estimation", blurb: "Powers of two, latency numbers, availability nines, and quick capacity maths.", href: "chapter-2.html", sections: 9, labs: 8 },
   { n: 3, title: "A framework for system design interviews", blurb: "A repeatable four-step approach to structure any open-ended design question." },
   { n: 4, title: "Design a rate limiter", blurb: "Token bucket, leaky bucket, sliding windows and where to enforce limits." },
   { n: 5, title: "Design consistent hashing", blurb: "Hash rings, virtual nodes, and moving as little data as possible." },
@@ -108,27 +108,38 @@ function render() {
   const P = SD.Progress;
   const grid = document.getElementById("chapterGrid");
   grid.innerHTML = "";
+  const live = CHAPTERS.filter(c => c.href);
+  let doneLessons = 0, totalLessons = 0, best = null;
   CHAPTERS.forEach(c => {
-    const live = !!c.href;
-    const pct = live ? P.percent("ch1", c.sections) : 0;
-    const el = document.createElement(live ? "a" : "div");
-    el.className = "card" + (live ? "" : " locked");
-    if (live) el.href = c.href;
+    const isLive = !!c.href, id = "ch" + c.n;
+    const pct = isLive ? P.percent(id, c.sections) : 0;
+    if (isLive) {
+      doneLessons += Object.keys(P.chapter(id).sections).length; totalLessons += c.sections;
+      const q = P.chapter(id).quiz; if (q) best = best ? { s: best.s + q.score, t: best.t + q.total } : { s: q.score, t: q.total };
+    }
+    const el = document.createElement(isLive ? "a" : "div");
+    el.className = "card" + (isLive ? "" : " locked");
+    if (isLive) el.href = c.href;
+    const q = isLive && P.chapter(id).quiz;
     el.innerHTML = `
       <span class="num">CHAPTER ${String(c.n).padStart(2, "0")}</span>
       <h3>${c.title}</h3>
       <p>${c.blurb}</p>
-      <div class="row">${live ? (pct === 100 ? '<span class="tag done">Completed</span>' : '<span class="tag live">Available</span>') : '<span class="tag">Coming soon</span>'}
-      ${live ? `<span class="tag">${c.sections} lessons · 8 labs · quiz</span>` : ""}</div>
-      ${live ? `<div class="meter"><i style="width:${pct}%"></i></div>` : ""}`;
+      <div class="row">${isLive ? (pct === 100 ? '<span class="tag done">Completed</span>' : pct ? `<span class="tag live">${pct}% done</span>` : '<span class="tag live">Available</span>') : '<span class="tag">Coming soon</span>'}
+      ${isLive ? `<span class="tag">${c.sections} lessons · ${c.labs} labs · quiz</span>` : ""}${q ? `<span class="tag done">Quiz ${q.score}/${q.total}</span>` : ""}</div>
+      ${isLive ? `<div class="meter"><i style="width:${pct}%"></i></div>` : ""}`;
     grid.appendChild(el);
   });
-  const pct = P.percent("ch1", 12);
+  const pct = totalLessons ? Math.round(doneLessons / totalLessons * 100) : 0;
+  document.getElementById("statLive").textContent = live.length;
+  document.getElementById("statSim").textContent = live.reduce((a, c) => a + c.labs, 0);
   document.getElementById("statDone").textContent = pct + "%";
-  const q = P.chapter("ch1").quiz;
-  document.getElementById("statQuiz").textContent = q ? `${q.score}/${q.total}` : "–";
-  document.getElementById("overallPill").textContent = pct ? `Chapter 1: ${pct}% done` : "";
-  document.getElementById("startBtn").textContent = pct > 0 && pct < 100 ? "Continue Chapter 1 →" : (pct === 100 ? "Review Chapter 1 →" : "Start Chapter 1 →");
+  document.getElementById("statQuiz").textContent = best ? `${best.s}/${best.t}` : "–";
+  document.getElementById("overallPill").textContent = pct ? `${pct}% of available lessons done` : "";
+  const next = live.find(c => P.percent("ch" + c.n, c.sections) < 100) || live[0];
+  const btn = document.getElementById("startBtn");
+  btn.href = next.href;
+  btn.textContent = (P.percent("ch" + next.n, next.sections) > 0 ? "Continue" : "Start") + ` Chapter ${next.n} →`;
 }
 document.getElementById("resetBtn").addEventListener("click", () => { SD.Progress.reset(); render(); });
 render();

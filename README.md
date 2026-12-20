@@ -6,4 +6,5 @@ Open `index.html` in a browser. No build step, no dependencies. Progress and qui
 
 - `index.html` – home page and chapter list
 - `chapter-1.html` – Scale from zero to millions of users (12 lessons, 8 interactive labs, flashcards, quiz)
+- `chapter-2.html` – Back-of-the-envelope estimation (9 lessons, 8 interactive labs, flashcards, quiz)
 - `assets/` – shared styles and scripts

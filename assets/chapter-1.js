@@ -19,50 +19,8 @@
   };
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-  /* ---------------- Progress, TOC, reading bar ---------------- */
-  const lessons = $$("section.lesson[data-title]");
-  const tocList = $("#tocList");
-  lessons.forEach((s, i) => {
-    const li = document.createElement("li");
-    li.innerHTML = `<a href="#${s.id}" data-id="${s.id}"><span class="chk">${i + 1}</span>${s.dataset.title}</a>`;
-    tocList.appendChild(li);
-  });
-  function refreshProgress() {
-    const done = SD.Progress.chapter(CH).sections;
-    $$(".toc a[data-id]").forEach(a => {
-      const ok = !!done[a.dataset.id];
-      a.classList.toggle("complete", ok);
-      a.querySelector(".chk").textContent = ok ? "✓" : (lessons.findIndex(s => s.id === a.dataset.id) + 1);
-    });
-    $$(".mark-done").forEach(b => {
-      const ok = !!done[b.dataset.sec];
-      b.classList.toggle("done", ok);
-      b.textContent = ok ? "✓ Done" : "Mark as done";
-    });
-    const pct = SD.Progress.percent(CH, lessons.length);
-    $("#chapterPill").textContent = `${pct}% complete`;
-  }
-  $$(".mark-done").forEach(b => b.addEventListener("click", () => {
-    const done = !!SD.Progress.chapter(CH).sections[b.dataset.sec];
-    SD.Progress.setSection(CH, b.dataset.sec, !done);
-    refreshProgress();
-  }));
-  refreshProgress();
+  SD.initChapter(CH);
 
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        $$(".toc a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
-      }
-    });
-  }, { rootMargin: "-40% 0px -55% 0px" });
-  $$("section.lesson").forEach(s => io.observe(s));
-  addEventListener("scroll", () => {
-    const h = document.documentElement;
-    $("#readBar").style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100 + "%";
-  }, { passive: true });
-  $("#tocToggle").addEventListener("click", () => $("#toc").classList.toggle("open"));
-  $$(".toc a").forEach(a => a.addEventListener("click", () => $("#toc").classList.remove("open")));
 
   /* ---------------- Architecture evolution ---------------- */
   (() => {
