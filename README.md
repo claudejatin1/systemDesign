@@ -1,0 +1,9 @@
+# System Design Studio
+
+An interactive, chapter-by-chapter study app for system design interviews. It follows the chapter structure of *System Design Interview: An Insider's Guide* (Vol. 1); explanations, labs and quizzes are written from scratch.
+
+Open `index.html` in a browser. No build step, no dependencies. Progress and quiz scores are saved in your browser's localStorage.
+
+- `index.html` – home page and chapter list
+- `chapter-1.html` – Scale from zero to millions of users (12 lessons, 8 interactive labs, flashcards, quiz)
+- `assets/` – shared styles and scripts

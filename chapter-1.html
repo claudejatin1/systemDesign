@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 1 · Scale from zero to millions of users · System Design Studio</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><span class="logo">SD</span> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 1</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#evolution"><span class="chk">★</span>Architecture timeline</a></li>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 01</span>
+      <h1>Scale from zero to millions of users</h1>
+      <p>We start with an app running on one machine and keep hitting walls: too much traffic, a server that dies, a slow database, users on the other side of the planet. Each wall forces a new building block. By the end you'll know <em>why</em> each piece of a modern architecture exists, and you'll have broken every one of them in a simulator.</p>
+      <div class="row">
+        <span class="tag">⏱ ~75 min</span><span class="tag">12 lessons</span><span class="tag">8 labs</span><span class="tag">Quiz + flashcards</span>
+      </div>
+    </div>
+
+    <!-- ===== Evolution timeline ===== -->
+    <section class="lesson" id="evolution">
+      <h2><span class="n">★</span>The whole chapter in one diagram</h2>
+      <p>Step through the stages below to watch the architecture grow. Dots show requests flowing. Come back to this after each lesson; it's the map for everything that follows.</p>
+      <div class="stepper" id="evoSteps"></div>
+      <svg id="evoSvg" viewBox="0 0 960 420" role="img" aria-label="Architecture evolution diagram"></svg>
+      <div class="step-note" id="evoNote"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="evoPrev">← Previous</button>
+        <button class="btn primary" id="evoNext">Next stage →</button>
+        <button class="btn" id="evoPlay">▶ Auto-play</button>
+      </div>
+    </section>
+
+    <!-- ===== 1. Single server ===== -->
+    <section class="lesson" id="s1" data-title="Single server setup">
+      <h2><span class="n">01</span>Single server setup</h2>
+      <p>Every big system starts small. On day one, one machine does everything: it runs the web application, holds the database and maybe a cache too. That's perfectly fine for a prototype, and it's the easiest setup to reason about, so it's where we begin.</p>
+      <h3>What actually happens when someone opens your site</h3>
+      <p>Before your server sees a single byte, the user's device needs to turn a human-friendly name like <code>api.myapp.com</code> into a numeric IP address. That lookup is done by the <b>Domain Name System (DNS)</b>, which is usually a managed service you pay a provider for rather than something you run yourself.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Follow one request</div>
+        <div class="lab-body">
+          <svg id="reqSvg" viewBox="0 0 720 210"></svg>
+          <div class="step-note" id="reqNote">Press play to follow a request from the browser to your server and back.</div>
+          <div class="row" style="margin-top:10px"><button class="btn primary" id="reqPlay">▶ Play request</button><span class="readout" id="reqStep"></span></div>
+        </div>
+      </div>
+      <h3>Who sends you traffic?</h3>
+      <div class="two">
+        <div class="pane"><h4>🌐 Web app</h4>Server-side code (Java, Python, Go, Node…) handles business logic and storage. The browser receives HTML, CSS and JavaScript to draw the page.</div>
+        <div class="pane"><h4>📱 Mobile app</h4>Talks to the server over HTTP too, but usually asks for raw data instead of pages. JSON is the common format because it's light and easy to parse.</div>
+      </div>
+      <p>A typical mobile API call and its response might look like this:</p>
+<pre class="pane mono" style="overflow:auto">GET /api/v1/products/481
+
+{
+  "id": 481,
+  "name": "Trail running shoes",
+  "price": 89.99,
+  "inStock": true
+}</pre>
+      <div class="callout warn"><b>The weakness</b>One box means one point of failure and one ceiling. If it crashes, everything is down. If traffic doubles, there's nowhere for it to go.</div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 12</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 2. Database ===== -->
+    <section class="lesson" id="s2" data-title="Separate the database">
+      <h2><span class="n">02</span>Separate the database</h2>
+      <p>The first split almost everyone makes is pulling the database onto its own machine. Now the <b>web tier</b> (handles requests) and the <b>data tier</b> (stores data) can each get the hardware they need and grow independently. A database server wants lots of RAM and fast disks; a web server mostly wants CPU.</p>
+      <h3>Relational or non-relational?</h3>
+      <table class="cmp">
+        <tr><th></th><th>Relational (SQL)</th><th>Non-relational (NoSQL)</th></tr>
+        <tr><td>Examples</td><td>PostgreSQL, MySQL, Oracle</td><td>Cassandra, DynamoDB, MongoDB, Redis, Neo4j</td></tr>
+        <tr><td>Data model</td><td>Tables with rows and a fixed schema</td><td>Key-value, document, wide-column, or graph</td></tr>
+        <tr><td>Joins</td><td>First-class, done with SQL</td><td>Usually not supported; you model data around queries</td></tr>
+        <tr><td>Sweet spot</td><td>Structured, related data; transactions</td><td>Huge volume, very low latency, flexible or unstructured data</td></tr>
+      </table>
+      <div class="callout tip"><b>Rule of thumb</b>Default to a relational database. It has decades of tooling and solves most problems well. Reach for NoSQL when you have a specific reason, not because it sounds more scalable.</div>
+      <div class="lab">
+        <div class="lab-head">Lab · Which database fits?</div>
+        <div class="lab-body">
+          <p class="readout">Tick what's true for your app:</p>
+          <div class="qlist" id="dbQs">
+            <label><input type="checkbox" data-w="nosql"> We need single-digit millisecond reads at very high volume</label>
+            <label><input type="checkbox" data-w="nosql"> Our data is mostly unstructured or the shape changes often</label>
+            <label><input type="checkbox" data-w="nosql"> We mostly store and fetch whole objects by key (serialize / deserialize)</label>
+            <label><input type="checkbox" data-w="nosql"> We expect to store a massive amount of data (many TBs and growing)</label>
+            <label><input type="checkbox" data-w="sql"> Entities are related and we need joins (users → orders → items)</label>
+            <label><input type="checkbox" data-w="sql"> We need multi-row transactions (money, inventory)</label>
+            <label><input type="checkbox" data-w="sql"> We want ad-hoc queries and reporting</label>
+          </div>
+          <div class="verdict" id="dbVerdict">Pick a few statements to get a suggestion.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 12</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 3. Scaling ===== -->
+    <section class="lesson" id="s3" data-title="Vertical vs horizontal scaling">
+      <h2><span class="n">03</span>Vertical vs horizontal scaling</h2>
+      <div class="two">
+        <div class="pane"><h4>⬆️ Scale up (vertical)</h4><ul><li>Buy a bigger machine: more CPU, RAM, disk</li><li>Zero code changes, very simple</li><li>Hits a hardware ceiling</li><li>Still one machine, so no failover</li><li>Price grows faster than capacity at the top end</li></ul></div>
+        <div class="pane"><h4>➡️ Scale out (horizontal)</h4><ul><li>Add more machines to a pool</li><li>Practically no ceiling</li><li>Survives a machine dying</li><li>Needs something to spread traffic (a load balancer)</li><li>Servers should be interchangeable (stateless)</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Grow until it breaks</div>
+        <div class="lab-body">
+          <label class="ctl">Traffic: <input type="range" id="scTraffic" min="1" max="100" value="10"> <b id="scTrafficV"></b></label>
+          <div class="two" style="margin-top:12px">
+            <div class="pane"><h4>Scale up</h4><div id="scUp"></div></div>
+            <div class="pane"><h4>Scale out</h4><div id="scOut"></div></div>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn" id="scFail">💥 Crash a machine</button><span class="readout" id="scMsg"></span></div>
+        </div>
+      </div>
+      <p>Vertical scaling is a great first move while traffic is low. For large systems, horizontal scaling wins because of the ceiling and the single point of failure. That brings us to the component that makes scaling out possible.</p>
+      <div class="section-foot"><span class="readout">Lesson 3 of 12</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 4. Load balancer ===== -->
+    <section class="lesson" id="s4" data-title="Load balancer">
+      <h2><span class="n">04</span>Load balancer</h2>
+      <p>A <b>load balancer</b> sits in front of a group of web servers and spreads incoming requests across them. Clients only ever see the load balancer's public IP. The web servers live on <b>private IPs</b> that aren't reachable from the internet, which is a nice security bonus.</p>
+      <ul>
+        <li><b>Failover:</b> the balancer runs health checks. When a server stops answering, it simply stops sending it traffic.</li>
+        <li><b>Elastic capacity:</b> traffic spike? Add servers to the pool and the balancer starts using them automatically.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Load balancer simulator (click a server to crash or revive it)</div>
+        <div class="lab-body">
+          <div class="row">
+            <label class="ctl">Algorithm <select id="lbAlgo"><option value="rr">Round robin</option><option value="lc">Least connections</option><option value="rand">Random</option></select></label>
+            <button class="btn" id="lbOne">Send 1 request</button>
+            <button class="btn" id="lbBurst">Send burst ×25</button>
+            <button class="btn" id="lbAuto">▶ Steady traffic</button>
+            <button class="btn" id="lbAdd">＋ Add server</button>
+          </div>
+          <div class="servers" id="lbServers"></div>
+          <div class="kpis"><div class="kpi"><b id="lbOk">0</b><span>served</span></div><div class="kpi"><b id="lbDrop">0</b><span>failed</span></div><div class="kpi"><b id="lbUp">3/3</b><span>healthy</span></div></div>
+          <div class="log" id="lbLog"></div>
+        </div>
+      </div>
+      <div class="callout"><b>Common algorithms</b>Round robin takes turns. Least connections picks the least busy server. Weighted variants send more to bigger machines. IP hash keeps a client on the same server (useful for stateful apps, more on that in lesson 8).</div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 12</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 5. Replication ===== -->
+    <section class="lesson" id="s5" data-title="Database replication">
+      <h2><span class="n">05</span>Database replication</h2>
+      <p>The web tier is now redundant, but there's still one database. <b>Replication</b> keeps copies of the data on several machines. In the classic setup one node is the <b>primary</b> (also called leader or master) and accepts all writes. The others are <b>replicas</b> (followers) that copy changes from the primary and serve reads.</p>
+      <p>Most apps read far more than they write (think of how often you scroll a feed versus post to it), so it's normal to have one primary and several replicas.</p>
+      <div class="two">
+        <div class="pane"><h4>Why it helps</h4><ul><li><b>Performance:</b> reads run in parallel on many replicas</li><li><b>Durability:</b> lose a machine (or a whole site) and the data still exists elsewhere</li><li><b>Availability:</b> the app keeps working if one database goes offline</li></ul></div>
+        <div class="pane"><h4>When things fail</h4><ul><li><b>A replica dies:</b> reads move to other replicas (or briefly to the primary) and a new replica is brought up</li><li><b>The primary dies:</b> a replica is promoted to primary. If it was behind, recent writes may be missing and need recovery</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Replication lag and failover</div>
+        <div class="lab-body">
+          <div class="row">
+            <button class="btn primary" id="rpWrite">✏️ Write</button>
+            <button class="btn" id="rpRead">👁 Read</button>
+            <label class="ctl">Replication lag <input type="range" id="rpLag" min="0" max="4000" step="250" value="1500"> <b id="rpLagV"></b></label>
+            <button class="btn danger" id="rpKill">💥 Kill primary</button>
+            <button class="btn" id="rpReset">Reset</button>
+          </div>
+          <div class="servers" id="rpNodes"></div>
+          <div class="kpis"><div class="kpi"><b id="rpStale">0</b><span>stale reads</span></div><div class="kpi"><b id="rpLost">0</b><span>writes lost in failover</span></div></div>
+          <div class="log" id="rpLog"></div>
+        </div>
+      </div>
+      <div class="callout warn"><b>Try this</b>Set lag to 3 seconds, click Write a few times quickly, then Kill primary. The promoted replica may not have the newest writes. That's why real systems use semi-synchronous replication, consensus protocols, or careful recovery when promoting a new primary.</div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 12</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 6. Cache ===== -->
+    <section class="lesson" id="s6" data-title="Cache">
+      <h2><span class="n">06</span>Cache</h2>
+      <p>Every page load can trigger several database queries, and databases are slow compared to memory. A <b>cache</b> is a fast in-memory store (Redis, Memcached) that keeps the results of frequent or expensive lookups so the next request skips the database.</p>
+      <h3>The read-through pattern</h3>
+      <p>The web server asks the cache first. <b>Hit:</b> return it. <b>Miss:</b> query the database, put the result in the cache, then return it. In code it's usually this small:</p>
+<pre class="pane mono" style="overflow:auto">def get_product(pid):
+    item = cache.get(f"product:{pid}")
+    if item is None:                      # cache miss
+        item = db.query("SELECT * FROM products WHERE id = %s", pid)
+        cache.set(f"product:{pid}", item, ttl=300)   # keep for 5 minutes
+    return item</pre>
+      <div class="lab">
+        <div class="lab-head">Lab · Cache simulator</div>
+        <div class="lab-body">
+          <div class="row">
+            <label class="ctl">Eviction <select id="cPolicy"><option value="lru">LRU (least recently used)</option><option value="lfu">LFU (least frequently used)</option><option value="fifo">FIFO (oldest first)</option></select></label>
+            <label class="ctl">Capacity <input type="range" id="cCap" min="2" max="8" value="4"> <b id="cCapV"></b></label>
+            <label class="ctl">TTL <input type="range" id="cTtl" min="0" max="20" value="0"> <b id="cTtlV"></b></label>
+          </div>
+          <p class="readout" style="margin:12px 0 6px">Request a key:</p>
+          <div class="keys" id="cKeys"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="cZipf">🎲 30 realistic requests (some keys are popular)</button><button class="btn" id="cReset">Reset</button></div>
+          <div class="slots" id="cSlots"></div>
+          <div class="kpis"><div class="kpi"><b id="cHit">0%</b><span>hit ratio</span></div><div class="kpi"><b id="cLat">0 ms</b><span>avg latency</span></div><div class="kpi"><b id="cDb">0</b><span>DB queries</span></div></div>
+          <div class="log" id="cLog"></div>
+        </div>
+      </div>
+      <h3>Things to decide before adding a cache</h3>
+      <table class="cmp">
+        <tr><th>Concern</th><th>What to think about</th></tr>
+        <tr><td>When to cache</td><td>Data that's read often and changes rarely. Memory is volatile, so never treat the cache as the source of truth.</td></tr>
+        <tr><td>Expiration (TTL)</td><td>Too short and you hammer the database; too long and users see stale data.</td></tr>
+        <tr><td>Consistency</td><td>The DB write and the cache update aren't one atomic step, so they can drift apart, especially across regions.</td></tr>
+        <tr><td>Failure</td><td>One cache server is a single point of failure. Run several and leave memory headroom.</td></tr>
+        <tr><td>Eviction</td><td>When the cache is full something must go. LRU is the most common choice; LFU and FIFO fit other access patterns.</td></tr>
+      </table>
+      <div class="section-foot"><span class="readout">Lesson 6 of 12</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 7. CDN ===== -->
+    <section class="lesson" id="s7" data-title="Content delivery network">
+      <h2><span class="n">07</span>Content delivery network (CDN)</h2>
+      <p>Images, videos, CSS and JavaScript files are the same for everyone, so why fetch them from your origin server every time? A <b>CDN</b> is a worldwide network of edge servers that cache these static files close to users. Distance is latency: a user in Mumbai fetching from a server in Virginia waits much longer than one fetching from an edge in Mumbai.</p>
+      <h3>How a CDN request flows</h3>
+      <ol>
+        <li>The page references assets on a CDN domain, e.g. <code>https://cdn.myapp.com/hero.jpg</code>.</li>
+        <li>The nearest edge checks its cache. On a miss it fetches the file from the <b>origin</b> (your web server or object storage like S3).</li>
+        <li>The origin responds with the file and a TTL header saying how long it may be cached.</li>
+        <li>The edge stores it and serves every later request from nearby users until the TTL runs out.</li>
+      </ol>
+      <div class="lab">
+        <div class="lab-head">Lab · Latency around the world (illustrative numbers)</div>
+        <div class="lab-body">
+          <div class="row">
+            <label class="ctl">User in <select id="cdnCity"></select></label>
+            <label class="ctl"><input type="checkbox" id="cdnOn" checked> CDN enabled</label>
+            <button class="btn primary" id="cdnGo">Load hero.jpg</button>
+            <button class="btn" id="cdnPurge">Invalidate (v=2)</button>
+          </div>
+          <svg id="cdnSvg" viewBox="0 0 720 300"></svg>
+          <div class="kpis"><div class="kpi"><b id="cdnLat">–</b><span>load time</span></div><div class="kpi"><b id="cdnRes">–</b><span>served from</span></div></div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="pane"><h4>Considerations</h4><ul><li><b>Cost:</b> you pay per GB transferred, so don't push rarely used files</li><li><b>Expiry:</b> choose TTLs per asset type</li><li><b>Fallback:</b> if the CDN is down, clients should fall back to the origin</li></ul></div>
+        <div class="pane"><h4>Invalidating a file early</h4><ul><li>Call the CDN vendor's purge API, or</li><li>Version the URL: <code>app.js?v=2</code> or <code>app.3f9a.js</code>. A new URL is a new cache entry.</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 12</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 8. Stateless ===== -->
+    <section class="lesson" id="s8" data-title="Stateless web tier">
+      <h2><span class="n">08</span>Stateless web tier</h2>
+      <p>To add and remove web servers freely, any server must be able to handle any request. That's impossible if a server keeps user <b>state</b> (like a login session) in its own memory.</p>
+      <div class="two">
+        <div class="pane"><h4>Stateful</h4>Server 1 remembers you're logged in. If your next request lands on server 2, you look logged out. The workaround, <b>sticky sessions</b>, pins you to one server, which makes adding, removing and losing servers painful.</div>
+        <div class="pane"><h4>Stateless</h4>Servers keep nothing between requests. Session data lives in a <b>shared store</b> (Redis, a NoSQL DB, a SQL DB). Any server can answer anyone, so <b>autoscaling</b> becomes trivial.</div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Where do sessions live?</div>
+        <div class="lab-body">
+          <div class="row">
+            <button class="btn on" id="stStateful">Stateful servers</button>
+            <button class="btn" id="stStateless">Stateless + shared store</button>
+            <label class="ctl"><input type="checkbox" id="stSticky"> Sticky sessions</label>
+          </div>
+          <div class="row" style="margin-top:10px" id="stUsers"></div>
+          <div class="servers" id="stServers"></div>
+          <div class="pane" id="stStore" style="display:none"><b>🗄️ Shared session store:</b> <span id="stStoreList" class="mono"></span></div>
+          <div class="log" id="stLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 8 of 12</span><button class="btn mark-done" data-sec="s8">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 9. Data centers ===== -->
+    <section class="lesson" id="s9" data-title="Multiple data centers">
+      <h2><span class="n">09</span>Multiple data centers</h2>
+      <p>Your users are now worldwide. Running in several data centers (regions) improves latency and lets you survive the loss of a whole site. <b>GeoDNS</b> resolves your domain to the nearest data center based on where the user is. If one region goes down, DNS sends everyone to the healthy ones.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · GeoDNS routing and regional outage</div>
+        <div class="lab-body">
+          <div class="row" id="dcBtns"></div>
+          <svg id="dcSvg" viewBox="0 0 720 280"></svg>
+          <div class="kpis"><div class="kpi"><b id="dcAvg">–</b><span>avg latency</span></div><div class="kpi"><b id="dcSplit">–</b><span>traffic split</span></div></div>
+        </div>
+      </div>
+      <h3>The hard parts</h3>
+      <ul>
+        <li><b>Traffic redirection:</b> GeoDNS or anycast routing to steer users to the right region.</li>
+        <li><b>Data synchronization:</b> if a user fails over to a region whose database doesn't have their data, things break. Data is usually replicated asynchronously between regions.</li>
+        <li><b>Test and deploy:</b> every region must run the same version, so automated deployment matters a lot.</li>
+      </ul>
+      <div class="section-foot"><span class="readout">Lesson 9 of 12</span><button class="btn mark-done" data-sec="s9">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 10. Message queue ===== -->
+    <section class="lesson" id="s10" data-title="Message queue">
+      <h2><span class="n">10</span>Message queue</h2>
+      <p>Some work doesn't need to happen while the user waits: resizing an uploaded photo, sending an email, generating a report. A <b>message queue</b> (Kafka, RabbitMQ, SQS) is a durable buffer between <b>producers</b> that publish jobs and <b>consumers</b> (workers) that process them.</p>
+      <ul>
+        <li><b>Decoupling:</b> the producer doesn't care if workers are slow or down; messages wait in the queue.</li>
+        <li><b>Independent scaling:</b> queue growing? Add workers. Queue empty? Remove some.</li>
+        <li><b>Smoothing spikes:</b> a burst of uploads becomes a backlog that drains steadily instead of an outage.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Photo-processing pipeline</div>
+        <div class="lab-body">
+          <div class="row">
+            <label class="ctl">Uploads/sec <input type="range" id="mqRate" min="0" max="12" value="4"> <b id="mqRateV"></b></label>
+            <label class="ctl">Workers <input type="range" id="mqWorkers" min="0" max="12" value="3"> <b id="mqWorkersV"></b></label>
+            <label class="ctl"><input type="checkbox" id="mqAuto"> Autoscale workers</label>
+            <button class="btn" id="mqSpike">📈 Upload spike</button>
+          </div>
+          <p class="readout" style="margin:12px 0 6px">Each worker handles 1 photo per second. Queue:</p>
+          <div class="queue" id="mqQueue"></div>
+          <div class="kpis"><div class="kpi"><b id="mqLen">0</b><span>jobs waiting</span></div><div class="kpi"><b id="mqWait">0 s</b><span>est. wait</span></div><div class="kpi"><b id="mqDone">0</b><span>processed</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 10 of 12</span><button class="btn mark-done" data-sec="s10">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 11. Logging ===== -->
+    <section class="lesson" id="s11" data-title="Logging, metrics, automation">
+      <h2><span class="n">11</span>Logging, metrics and automation</h2>
+      <p>On three servers you can SSH in and look around. On three hundred, you need tooling, or you're flying blind.</p>
+      <div class="two">
+        <div class="pane"><h4>📜 Logging</h4>Ship error logs from every server to a central place (ELK, Loki, Cloud Logging) where you can search them.</div>
+        <div class="pane"><h4>📈 Metrics</h4><ul><li><b>Host:</b> CPU, memory, disk I/O</li><li><b>Aggregate:</b> health of the DB tier, cache tier…</li><li><b>Business:</b> daily active users, retention, revenue</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Live dashboard (simulated)</div>
+        <div class="lab-body">
+          <div class="two">
+            <div><span class="readout">Requests / sec</span><canvas id="mRps" height="70" style="width:100%"></canvas></div>
+            <div><span class="readout">p95 latency (ms)</span><canvas id="mLat" height="70" style="width:100%"></canvas></div>
+          </div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="mIncident">🔥 Trigger incident</button><span class="readout" id="mAlert"></span></div>
+        </div>
+      </div>
+      <h3>🤖 Automation</h3>
+      <p><b>Continuous integration</b> verifies every commit automatically, so problems surface early. Automating build, test and deploy keeps many servers and regions consistent and frees engineers from repetitive work.</p>
+      <div class="pipeline row" id="pipe"></div>
+      <div class="section-foot"><span class="readout">Lesson 11 of 12</span><button class="btn mark-done" data-sec="s11">Mark as done</button></div>
+    </section>
+
+    <!-- ===== 12. Sharding ===== -->
+    <section class="lesson" id="s12" data-title="Database scaling and sharding">
+      <h2><span class="n">12</span>Database scaling and sharding</h2>
+      <p>The data keeps growing. You can scale the database <b>up</b> for a long time (managed cloud databases offer machines with terabytes of RAM, and some famous sites ran on a single primary for years). Eventually you hit the same problems as before: a ceiling, a single point of failure and steep costs.</p>
+      <p><b>Sharding</b> scales the database <b>out</b>: split one big database into smaller ones called shards. Every shard has the same schema but holds a different slice of the rows. A <b>sharding key</b> (e.g. <code>user_id</code>) plus a function (e.g. <code>user_id % 4</code>) decides which shard a row lives on.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Shard a users table</div>
+        <div class="lab-body">
+          <div class="row">
+            <label class="ctl">Shard key <select id="shKey"><option value="id">user_id % N (hash-like)</option><option value="country">country</option></select></label>
+            <label class="ctl">Shards <input type="range" id="shN" min="2" max="8" value="4"> <b id="shNV"></b></label>
+            <button class="btn" id="shCeleb">⭐ Add a celebrity</button>
+            <button class="btn" id="shReset">Reset</button>
+          </div>
+          <div class="kpis"><div class="kpi"><b id="shMoved">0</b><span>rows moved by last change</span></div><div class="kpi"><b id="shSkew">–</b><span>largest / smallest shard</span></div></div>
+          <div class="shards" id="shGrid"></div>
+        </div>
+      </div>
+      <h3>Problems sharding introduces</h3>
+      <table class="cmp">
+        <tr><th>Problem</th><th>What it means</th><th>Typical fix</th></tr>
+        <tr><td>Resharding</td><td>A shard fills up, or data is uneven, and you must change the mapping. With <code>% N</code>, changing N moves most rows (try the slider!).</td><td>Consistent hashing (Chapter 5) moves only a small fraction.</td></tr>
+        <tr><td>Celebrity / hotspot</td><td>One key gets a huge share of traffic and overloads its shard.</td><td>Give hot keys their own shard, or split them further.</td></tr>
+        <tr><td>Joins</td><td>Data needed together now sits on different machines.</td><td>Denormalize so a query hits one shard; move some data to NoSQL.</td></tr>
+      </table>
+      <div class="section-foot"><span class="readout">Lesson 12 of 12</span><button class="btn mark-done" data-sec="s12">Mark as done</button></div>
+    </section>
+
+    <!-- ===== Summary ===== -->
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet: scaling to millions</h2>
+      <p>Scaling is iterative. These habits carry you a very long way, and beyond them you start splitting the system into smaller services.</p>
+      <ul class="checklist">
+        <li>Keep the web tier stateless</li>
+        <li>Build redundancy into every tier</li>
+        <li>Cache aggressively (and plan for staleness)</li>
+        <li>Run in more than one data center</li>
+        <li>Serve static assets from a CDN</li>
+        <li>Shard the data tier when one DB isn't enough</li>
+        <li>Split tiers into independent services</li>
+        <li>Monitor everything and automate deployment</li>
+      </ul>
+      <div class="callout tip"><b>Interview tip</b>Don't jump straight to the final diagram. Interviewers like to see you start simple, name the bottleneck, and add exactly the component that fixes it, explaining the trade-off each time. That's the story of this chapter.</div>
+    </section>
+
+    <!-- ===== Flashcards ===== -->
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <p>Say the definition out loud before flipping. Click the card (or press space) to flip; use the arrows to move.</p>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <!-- ===== Quiz ===== -->
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <p>Ten questions. Your best score is saved and shown on the home page.</p>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <!-- ===== Resources ===== -->
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=scale+from+zero+to+millions+of+users+system+design">Scale from zero to millions of users</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=how+load+balancers+work">How load balancers work</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=database+replication+explained">Database replication explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=database+sharding+explained">Database sharding explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=how+a+CDN+works">How a CDN works</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Replication_(computing)">Replication (Wikipedia)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Single_point_of_failure">Single point of failure (Wikipedia)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala">Scaling Memcache at Facebook (NSDI '13)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b">Netflix: Active-active for multi-regional resiliency</a></li>
+          <li><a target="_blank" rel="noopener" href="https://nickcraver.com/blog/2013/11/22/what-it-takes-to-run-stack-overflow/">What it takes to run Stack Overflow</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="index.html"><span class="num">← BACK</span><h3>All chapters</h3></a>
+        <div class="card locked" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 2 · Back-of-the-envelope estimation</h3><p>Coming soon</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-1.js"></script>
+</body>
+</html>
