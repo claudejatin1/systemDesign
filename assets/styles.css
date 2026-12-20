@@ -254,3 +254,54 @@ table.cmp th { background: var(--surface-2); }
   .two { grid-template-columns: 1fr; }
   .checklist { columns: 1; }
 }
+
+/* ---------- Phones & small tablets ---------- */
+html, body { overflow-x: hidden; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+.lab-body { overflow-x: auto; }
+select, input[type="number"], input[type="text"], input:not([type]) { max-width: 100%; }
+.install-btn { display: none; }
+.install-btn.show { display: inline-block; }
+.offline-pill { display: none; font-size: 12px; padding: 3px 8px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); }
+body.offline .offline-pill { display: inline-block; }
+@media (max-width: 900px) {
+  table.cmp { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .merkle .lvl, .lvl { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  body { font-size: 15.5px; }
+  .topbar { padding: 8px 10px; gap: 8px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .brand { font-size: 0; gap: 0; }
+  .brand .logo { width: 30px; height: 30px; }
+  .topbar .progress-pill { display: none; }
+  .icon-btn { padding: 7px 9px; font-size: 13px; }
+  .hero { padding: 32px 16px 16px; }
+  .hero p.lead { font-size: 16.5px; }
+  .section-wrap { padding: 16px; }
+  .layout { padding: 8px; gap: 0; }
+  .toc { inset: 52px 0 auto 0; }
+  section.lesson { padding: 18px 14px; margin: 14px 0; border-radius: 12px; }
+  section.lesson > h2 { font-size: 21px; }
+  .chapter-head h1 { font-size: 28px; }
+  .chapter-head p { font-size: 16px; }
+  .btn { min-height: 40px; padding: 8px 12px; }
+  .row { gap: 8px; }
+  label.ctl { flex-wrap: wrap; }
+  label.ctl input[type="range"] { flex: 1; min-width: 120px; }
+  .lab-body { padding: 12px; }
+  .kpi { min-width: 0; flex: 1 1 90px; }
+  .kpi b { font-size: 17px; }
+  .lat-row { grid-template-columns: 1.2fr 1fr 64px !important; font-size: 12.5px !important; }
+  .cmp-bars .r { grid-template-columns: 96px 1fr 52px !important; font-size: 12.5px !important; }
+  .mk { min-width: 38px !important; font-size: 10px !important; padding: 3px !important; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .grid { grid-template-columns: 1fr; }
+  .flashcard { height: 230px; }
+  .flashcard .face.front { font-size: 19px; }
+  .pager { flex-direction: column; }
+  .section-foot { flex-wrap: wrap; gap: 8px; }
+  .log { height: 110px; }
+  .bubble { max-width: 90%; }
+  .steps4 { grid-template-columns: 1fr 1fr !important; }
+  .big-timer { font-size: 34px !important; }
+}

@@ -12,3 +12,7 @@ Open `index.html` in a browser. No build step, no dependencies. Progress and qui
 - `chapter-5.html` – Design consistent hashing (7 lessons, 6 labs, flashcards, quiz)
 - `chapter-6.html` – Design a key-value store (10 lessons, 9 labs, flashcards, quiz)
 - `assets/` – shared styles and scripts
+
+## Mobile & offline (PWA)
+
+The site is responsive and installable as an app (Add to Home Screen / Install). `sw.js` precaches every page so it works offline; bump `VERSION` in `sw.js` (and the `?v=` asset query strings) whenever files change.

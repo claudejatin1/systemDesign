@@ -1,0 +1,42 @@
+// Service worker: precache the whole app so it works offline, then keep it fresh.
+// Bump VERSION whenever any file changes so clients pick up the new cache.
+const VERSION = "sd-studio-v4";
+const ASSETS = [
+  "./", "./index.html",
+  "./chapter-1.html", "./chapter-2.html", "./chapter-3.html", "./chapter-4.html", "./chapter-5.html", "./chapter-6.html",
+  "./assets/styles.css", "./assets/app.js", "./assets/ring.js",
+  "./assets/chapter-1.js", "./assets/chapter-2.js", "./assets/chapter-3.js", "./assets/chapter-4.js", "./assets/chapter-5.js", "./assets/chapter-6.js",
+  "./assets/favicon.svg", "./assets/icons/icon-192.png", "./assets/icons/icon-512.png", "./assets/icons/maskable-512.png", "./assets/icons/apple-touch-180.png",
+  "./manifest.webmanifest"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())
+  );
+});
+
+// Pages: network first (fresh content), fall back to cache offline.
+// Assets: cache first (fast), refresh the cache in the background.
+self.addEventListener("fetch", event => {
+  const req = event.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  const isPage = req.mode === "navigate";
+  if (isPage) {
+    event.respondWith(
+      fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("./index.html")))
+    );
+    return;
+  }
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then(cached => {
+      const network = fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; }).catch(() => cached);
+      return cached || network;
+    })
+  );
+});

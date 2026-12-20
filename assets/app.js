@@ -143,5 +143,30 @@
     build();
   }
 
+  // ---------- PWA: service worker, install button, offline badge ----------
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferredPrompt = e;
+    const b = document.getElementById("installBtn"); if (b) b.classList.add("show");
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    const b = document.getElementById("installBtn"); if (b) b.classList.remove("show");
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    const b = document.getElementById("installBtn");
+    if (b) b.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null; b.classList.remove("show");
+    });
+    const setOffline = () => document.body.classList.toggle("offline", !navigator.onLine);
+    addEventListener("online", setOffline); addEventListener("offline", setOffline); setOffline();
+  });
+
   window.SD = { Progress, initChapter, flashcards, quiz };
 })();

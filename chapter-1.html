@@ -2,13 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chapter 1 · Scale from zero to millions of users · System Design Studio</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
-<link rel="apple-touch-icon" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="assets/styles.css?v=3">
-<script src="assets/app.js?v=3"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=4">
+<script src="assets/app.js?v=4"></script>
 </head>
 <body>
 <div class="read-bar" id="readBar"></div>
@@ -18,6 +23,8 @@
   <span class="spacer"></span>
   <span class="progress-pill" id="chapterPill">0% complete</span>
   <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
   <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
 </header>
 
@@ -456,6 +463,6 @@
     </section>
   </main>
 </div>
-<script src="assets/chapter-1.js?v=3"></script>
+<script src="assets/chapter-1.js?v=4"></script>
 </body>
 </html>
