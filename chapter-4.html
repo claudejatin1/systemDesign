@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 4 · Design a rate limiter · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/favicon.svg?v=2">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="assets/styles.css?v=3">
+<script src="assets/app.js?v=3"></script>
+<style>
+  .algo-viz { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: center; margin-top: 12px; }
+  .bucket { position: relative; width: 140px; height: 170px; margin: 0 auto; border: 3px solid var(--muted); border-top: none; border-radius: 0 0 22px 22px; overflow: hidden; background: var(--surface); }
+  .bucket .fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent-soft); transition: height .2s; }
+  .bucket .toks { position: absolute; inset: 6px; display: flex; flex-wrap: wrap-reverse; align-content: flex-start; gap: 4px; justify-content: center; }
+  .tok { width: 18px; height: 18px; border-radius: 50%; background: var(--warn); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); animation: pop .25s ease; }
+  .req { width: 14px; height: 18px; border-radius: 4px; background: var(--accent); animation: pop .25s ease; }
+  .bucket-label { text-align: center; font-family: var(--mono); font-size: 13px; margin-top: 6px; color: var(--muted); }
+  .drip { width: 6px; height: 10px; border-radius: 3px; background: var(--accent); margin: 2px auto 0; animation: drip .6s linear infinite; }
+  @keyframes drip { from { transform: translateY(-4px); opacity: 1; } to { transform: translateY(16px); opacity: 0; } }
+  canvas.timeline { width: 100%; height: 110px; background: var(--surface-2); border-radius: 10px; display: block; }
+  .win-row { display: flex; gap: 6px; margin-top: 8px; }
+  .win { flex: 1; border: 1.5px solid var(--border); border-radius: 8px; padding: 6px; text-align: center; font-family: var(--mono); font-size: 12px; }
+  .win.cur { border-color: var(--accent); background: var(--accent-soft); }
+  .resp { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; white-space: pre; overflow: auto; }
+  .resp .s200 { color: var(--good); font-weight: 700; } .resp .s429 { color: var(--bad); font-weight: 700; }
+  .race { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .race .col { background: var(--surface-2); border-radius: 10px; padding: 10px; min-height: 160px; font-family: var(--mono); font-size: 12.5px; }
+  .race .col div { padding: 3px 6px; margin: 3px 0; border-radius: 6px; background: var(--surface); animation: fadeIn .3s ease both; }
+  .cmp-bars .r { display: grid; grid-template-columns: 170px 1fr 70px; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
+  .cmp-bars .b { height: 16px; border-radius: 6px; background: var(--surface-2); overflow: hidden; display: flex; }
+  .cmp-bars .b i { display: block; height: 100%; }
+  @media (max-width: 900px) { .algo-viz { grid-template-columns: 1fr; } .race { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 4</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 04</span>
+      <h1>Design a rate limiter</h1>
+      <p>Our first full design problem, worked through with the four-step framework from Chapter 3. A rate limiter caps how many requests a client can make in a time period, and says "slow down" to everything beyond that. You'll run all five classic algorithms side by side, then make them work across many servers.</p>
+      <div class="row"><span class="tag">⏱ ~70 min</span><span class="tag">10 lessons</span><span class="tag">9 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <!-- 1 -->
+    <section class="lesson" id="s1" data-title="What and why">
+      <h2><span class="n">01</span>What a rate limiter is, and why you want one</h2>
+      <p>A rate limiter controls how fast a client (a user, an IP address, a device, another service) can send requests. Requests over the threshold are rejected. Some everyday examples of rules:</p>
+      <ul>
+        <li>A user can post at most 3 comments per 10 seconds.</li>
+        <li>At most 5 sign-up attempts per hour from one IP address.</li>
+        <li>A free API key gets 1,000 calls per day.</li>
+      </ul>
+      <div class="two">
+        <div class="pane"><h4>🛡 Protect against abuse</h4>Stops a flood of requests (intentional, like a denial-of-service attack, or accidental, like a buggy retry loop) from starving everyone else.</div>
+        <div class="pane"><h4>💸 Control cost</h4>Fewer wasted requests means fewer servers, and fewer calls to paid third-party APIs (payments, maps, SMS).</div>
+        <div class="pane"><h4>🧯 Prevent overload</h4>Keeps servers healthy by shedding excess traffic from bots or misbehaving clients.</div>
+        <div class="pane"><h4>⚖️ Fairness</h4>Makes sure one heavy user can't hog shared capacity.</div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · An API with and without a limiter</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl"><input type="checkbox" id="wLim" checked> Rate limiter on</label><button class="btn danger" id="wBot">🤖 Launch abusive bot</button></div>
+          <div class="kpis"><div class="kpi"><b id="wNorm">100%</b><span>normal users served</span></div><div class="kpi"><b id="wCpu">20%</b><span>server CPU</span></div><div class="kpi"><b id="wBlock">0</b><span>bot requests blocked</span></div></div>
+          <div class="meter" style="height:10px"><i id="wBar" style="width:20%"></i></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 10</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+
+    <!-- 2 -->
+    <section class="lesson" id="s2" data-title="Step 1: Requirements">
+      <h2><span class="n">02</span>Step 1 · Clarify the requirements</h2>
+      <p>Following the framework, we start with questions. Here's a plausible outcome:</p>
+      <table class="cmp">
+        <tr><th>Question</th><th>Answer we settle on</th></tr>
+        <tr><td>Client-side or server-side?</td><td>Server-side API rate limiting.</td></tr>
+        <tr><td>Throttle by what?</td><td>Flexible: by user ID, IP address, API key or other properties.</td></tr>
+        <tr><td>Scale?</td><td>Large: many servers, millions of users.</td></tr>
+        <tr><td>Distributed?</td><td>Yes, the limit must hold across all servers.</td></tr>
+        <tr><td>Separate service or inside the app?</td><td>Our choice; we'll discuss.</td></tr>
+        <tr><td>Tell users they're throttled?</td><td>Yes, with a clear error.</td></tr>
+      </table>
+      <div class="pane"><h4>Resulting requirements</h4><ul>
+        <li><b>Accurate:</b> really caps excess requests</li><li><b>Low latency:</b> must not slow down normal requests</li><li><b>Small memory footprint</b></li>
+        <li><b>Distributed:</b> shared across servers/processes</li><li><b>Clear errors</b> when throttled</li><li><b>Fault tolerant:</b> if the limiter breaks, the API keeps working</li></ul></div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 10</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+
+    <!-- 3 -->
+    <section class="lesson" id="s3" data-title="Where to put it">
+      <h2><span class="n">03</span>Step 2 · Where should the limiter live?</h2>
+      <div class="lab">
+        <div class="lab-head">Lab · Pick a placement</div>
+        <div class="lab-body">
+          <div class="row" id="plBtns"></div>
+          <svg id="plSvg" viewBox="0 0 760 170" style="margin-top:10px"></svg>
+          <div class="step-note" id="plNote"></div>
+        </div>
+      </div>
+      <h3>How to choose</h3>
+      <ul>
+        <li>Look at your current stack. Does your language and cache make an efficient server-side implementation easy?</li>
+        <li>Building it yourself gives full control over the algorithm; a third-party gateway may limit your choice.</li>
+        <li>Already running microservices behind an API gateway (which also does auth, IP allow-lists, etc.)? Add rate limiting there.</li>
+        <li>Building your own takes engineering time. If you don't have it, a commercial gateway is a sensible shortcut.</li>
+      </ul>
+      <div class="section-foot"><span class="readout">Lesson 3 of 10</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+
+    <!-- 4 -->
+    <section class="lesson" id="s4" data-title="Token bucket">
+      <h2><span class="n">04</span>Algorithm 1 · Token bucket</h2>
+      <p>The most widely used approach. Picture a bucket that holds up to <b>N tokens</b>. A refiller adds tokens at a fixed <b>rate</b>; once the bucket is full, extra tokens spill away. Each request must take one token. No token? The request is rejected.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Token bucket</div>
+        <div class="lab-body" id="labToken"></div>
+      </div>
+      <div class="two">
+        <div class="pane"><h4>👍 Pros</h4><ul><li>Simple to implement</li><li>Tiny memory: a count and a timestamp</li><li>Allows short bursts up to the bucket size</li></ul></div>
+        <div class="pane"><h4>👎 Cons</h4><ul><li>Two knobs (size, refill rate) can be tricky to tune</li></ul></div>
+      </div>
+      <div class="callout"><b>How many buckets?</b>Usually one per rule and per key: e.g. a separate bucket per user for "posts" and another for "friend requests", one bucket per IP for IP-based rules, or one global bucket for a system-wide cap.</div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 10</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="lesson" id="s5" data-title="Leaking bucket">
+      <h2><span class="n">05</span>Algorithm 2 · Leaking bucket</h2>
+      <p>Requests go into a fixed-size <b>FIFO queue</b> (the bucket). A worker takes them out at a <b>constant rate</b>, like water leaking from a hole. If the queue is full, new requests are dropped. Output is perfectly smooth no matter how spiky the input.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Leaking bucket</div>
+        <div class="lab-body" id="labLeak"></div>
+      </div>
+      <div class="two">
+        <div class="pane"><h4>👍 Pros</h4><ul><li>Bounded memory (queue size)</li><li>Steady outflow, great when downstream needs a stable rate</li></ul></div>
+        <div class="pane"><h4>👎 Cons</h4><ul><li>A burst fills the queue with old requests; newer ones get dropped</li><li>Two parameters to tune</li><li>Adds queueing delay</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 10</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <!-- 6 -->
+    <section class="lesson" id="s6" data-title="Fixed window counter">
+      <h2><span class="n">06</span>Algorithm 3 · Fixed window counter</h2>
+      <p>Chop time into fixed windows (say, each whole second or minute) and keep one counter per window. Each request bumps the counter; once it hits the limit, everything else in that window is rejected. A fresh window starts at zero.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Fixed window, and its edge problem</div>
+        <div class="lab-body" id="labFixed"></div>
+      </div>
+      <div class="callout warn"><b>The edge problem</b>Limit 5 per minute. Five requests at 0:59 and five more at 1:01 are all allowed, because they fall in different windows. That's 10 requests in two seconds, double the intended rate. Try "Edge burst" in the lab.</div>
+      <div class="two">
+        <div class="pane"><h4>👍 Pros</h4><ul><li>Very little memory</li><li>Easy to understand</li><li>"Quota resets every hour" fits some products</li></ul></div>
+        <div class="pane"><h4>👎 Cons</h4><ul><li>Bursts at window edges let up to 2× the limit through</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 10</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <!-- 7 -->
+    <section class="lesson" id="s7" data-title="Sliding windows">
+      <h2><span class="n">07</span>Algorithms 4 &amp; 5 · Sliding window log and sliding window counter</h2>
+      <h3>Sliding window log</h3>
+      <p>Store the <b>timestamp</b> of every request (for example in a Redis sorted set). On each new request, drop timestamps older than one window, add the new one, and allow the request only if the log size is within the limit. It's exact for any rolling window, but memory-hungry: a timestamp is stored even for rejected requests.</p>
+      <h3>Sliding window counter</h3>
+      <p>A cheap approximation that blends two fixed-window counters. Estimate the requests in the rolling window as:</p>
+      <pre class="pane mono">estimate = current_window_count + previous_window_count × (overlap of rolling window with previous window)</pre>
+      <p>Example: limit 10/min, 6 requests last minute, 3 so far this minute, and we're 25% into this minute. The rolling window overlaps 75% of the previous one, so the estimate is 3 + 6 × 0.75 = 7.5, which is under 10, so allow.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Sliding window counter calculator</div>
+        <div class="lab-body">
+          <div class="calc-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+            <label class="ctl" style="flex-direction:column;align-items:flex-start">Limit per window <b id="swLV"></b><input type="range" id="swL" min="2" max="20" value="10"></label>
+            <label class="ctl" style="flex-direction:column;align-items:flex-start">Requests in previous window <b id="swPV"></b><input type="range" id="swP" min="0" max="20" value="6"></label>
+            <label class="ctl" style="flex-direction:column;align-items:flex-start">Requests so far this window <b id="swCV"></b><input type="range" id="swC" min="0" max="20" value="3"></label>
+            <label class="ctl" style="flex-direction:column;align-items:flex-start">Position in current window <b id="swTV"></b><input type="range" id="swT" min="0" max="100" value="25"></label>
+          </div>
+          <svg id="swSvg" viewBox="0 0 700 110" style="margin-top:10px"></svg>
+          <div class="step-note" id="swRes"></div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="pane"><h4>Log · pros / cons</h4><ul><li>👍 Exact in any rolling window</li><li>👎 Lots of memory, even for rejected requests</li></ul></div>
+        <div class="pane"><h4>Counter · pros / cons</h4><ul><li>👍 Smooths spikes, tiny memory</li><li>👎 An approximation that assumes requests in the previous window were spread evenly. In practice the error is very small</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 10</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <!-- 8 -->
+    <section class="lesson" id="s8" data-title="Algorithm showdown">
+      <h2><span class="n">08</span>Algorithm showdown</h2>
+      <p>Same traffic, five algorithms, each configured for "about 5 requests per second". Pick a traffic pattern and compare what gets through.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Run all five on the same traffic</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Traffic <select id="sdPat"><option value="steady">Steady 4/s</option><option value="burst">Bursty (quiet, then 20 at once)</option><option value="edge">Window-edge burst</option><option value="flood">Sustained flood 12/s</option></select></label><button class="btn primary" id="sdRun">▶ Run 10 seconds</button></div>
+          <canvas class="timeline" id="sdCanvas" height="220" style="height:220px;margin-top:10px"></canvas>
+          <div class="cmp-bars" id="sdBars"></div>
+          <div class="step-note" id="sdNote">Run a pattern to compare.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 8 of 10</span><button class="btn mark-done" data-sec="s8">Mark as done</button></div>
+    </section>
+
+    <!-- 9 -->
+    <section class="lesson" id="s9" data-title="Architecture, rules and headers">
+      <h2><span class="n">09</span>High-level architecture, rules and response headers</h2>
+      <p>Every algorithm boils down to "keep a counter per key, check it, update it". The counter must be fast, so it lives in an in-memory store like <b>Redis</b> rather than a disk database. Two commands do most of the work: <code>INCR</code> (atomically add 1) and <code>EXPIRE</code> (auto-delete the key after a timeout).</p>
+      <ol>
+        <li>The client calls the API; the request first hits the <b>rate-limiter middleware</b>.</li>
+        <li>The middleware loads the relevant <b>rules</b> (cached from config files on disk, refreshed by a background worker).</li>
+        <li>It reads and updates the counter in Redis.</li>
+        <li>Under the limit: forward to the API servers. Over: reject with <b>HTTP 429 Too Many Requests</b>, or queue it for later processing (useful for things like orders you don't want to lose).</li>
+      </ol>
+      <h3>Rules as configuration</h3>
+<pre class="pane mono" style="overflow:auto"># rate-limit-rules.yaml (illustrative)
+domain: checkout
+descriptors:
+  - key: endpoint
+    value: place_order
+    rate_limit: { unit: minute, requests_per_unit: 10 }
+  - key: ip
+    rate_limit: { unit: second, requests_per_unit: 50 }</pre>
+      <div class="lab">
+        <div class="lab-head">Lab · Call the API and read the headers</div>
+        <div class="lab-body">
+          <p class="readout">Limit: 5 requests per 10 seconds per API key (token bucket under the hood).</p>
+          <div class="row"><button class="btn primary" id="hdSend">GET /v1/orders</button><button class="btn" id="hdSpam">Send 8 quickly</button></div>
+          <div class="resp" id="hdResp" style="margin-top:10px">Press the button to send a request.</div>
+          <div class="callout"><b>The headers clients rely on</b><code>X-Ratelimit-Limit</code>: allowed calls per window · <code>X-Ratelimit-Remaining</code>: calls left · <code>Retry-After</code> (or <code>X-Ratelimit-Retry-After</code>): seconds to wait before trying again.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 9 of 10</span><button class="btn mark-done" data-sec="s9">Mark as done</button></div>
+    </section>
+
+    <!-- 10 -->
+    <section class="lesson" id="s10" data-title="Distributed challenges & wrap-up">
+      <h2><span class="n">10</span>Step 3–4 · Going distributed, and wrapping up</h2>
+      <h3>Race conditions</h3>
+      <p>"Read the counter, add one, write it back" breaks under concurrency: two servers can read the same value and both think there's room. Locks would fix it but are slow. Better: make the check-and-update <b>atomic</b>, e.g. a Redis Lua script or Redis sorted-set operations.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Two servers, one counter (limit 3)</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="rcNaive">Run naive read-then-write</button><button class="btn primary" id="rcAtomic">Run atomic (Lua script)</button></div>
+          <div class="race" style="margin-top:10px"><div class="col" id="rcA"><b>Server A</b></div><div class="col" id="rcR"><b>Redis counter</b></div><div class="col" id="rcB"><b>Server B</b></div></div>
+          <div class="step-note" id="rcRes">Run a scenario.</div>
+        </div>
+      </div>
+      <h3>Synchronization</h3>
+      <p>With many limiter instances, a client's requests can land on different ones. Sticky sessions would tie a client to one instance, but that's neither scalable nor flexible. Instead, use a <b>centralized store</b> (Redis) that every instance reads and writes.</p>
+      <h3>Performance</h3>
+      <ul><li>Run limiters in edge locations / multiple data centers so users hit one nearby.</li><li>Sync counters between regions with <b>eventual consistency</b>; slight over-allowance is an acceptable trade for low latency.</li></ul>
+      <h3>Monitoring</h3>
+      <p>Watch whether the algorithm and rules actually work. If lots of legitimate requests get 429s, the rules are too strict. If a flash sale overwhelms you, a burst-friendly algorithm like token bucket may fit better.</p>
+      <h3>Wrap-up talking points</h3>
+      <div class="two">
+        <div class="pane"><h4>Hard vs soft limits</h4><b>Hard:</b> never exceed the threshold. <b>Soft:</b> allow brief overshoot.</div>
+        <div class="pane"><h4>Other layers</h4>We limited at the application layer (HTTP, layer 7). You can also limit by IP at the network layer (layer 3), e.g. with firewall rules like iptables.</div>
+        <div class="pane"><h4>Client best practices</h4><ul><li>Cache responses to avoid repeat calls</li><li>Know the limits; don't burst</li><li>Handle 429s gracefully</li><li>Retry with exponential backoff and jitter</li></ul></div>
+        <div class="pane"><h4>Fail open or closed?</h4>If Redis is down, most APIs <b>fail open</b> (let traffic through) to keep working, which matches our fault-tolerance requirement. Security-sensitive endpoints such as login may fail closed.</div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 10 of 10</span><button class="btn mark-done" data-sec="s10">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet: pick an algorithm</h2>
+      <table class="cmp">
+        <tr><th>Algorithm</th><th>Memory</th><th>Bursts</th><th>Accuracy</th><th>Good for</th></tr>
+        <tr><td>Token bucket</td><td>Tiny</td><td>Allows up to bucket size</td><td>Good</td><td>General-purpose APIs (very common)</td></tr>
+        <tr><td>Leaking bucket</td><td>Queue size</td><td>Smoothed into a steady stream</td><td>Good</td><td>Downstreams that need a stable rate</td></tr>
+        <tr><td>Fixed window</td><td>Tiny</td><td>Up to 2× at edges</td><td>Weak at edges</td><td>Simple quotas ("1,000/day")</td></tr>
+        <tr><td>Sliding log</td><td>High</td><td>Never over limit</td><td>Exact</td><td>Low-volume, strict limits</td></tr>
+        <tr><td>Sliding counter</td><td>Tiny</td><td>Smoothed</td><td>Very close</td><td>High-volume, near-exact limits</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+a+rate+limiter+system+design">Design a rate limiter</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=token+bucket+algorithm+explained">Token bucket explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=sliding+window+rate+limiting">Sliding window rate limiting</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://stripe.com/blog/rate-limiters">Stripe: Scaling your API with rate limiters</a></li>
+          <li><a target="_blank" rel="noopener" href="https://github.com/envoyproxy/ratelimit">Envoy rate limit service (rule config examples)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429">MDN: HTTP 429 Too Many Requests</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-3.html"><span class="num">← PREVIOUS</span><h3>Ch. 3 · Interview framework</h3></a>
+        <div class="card locked" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 5 · Consistent hashing</h3><p>Coming soon</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-4.js?v=3"></script>
+</body>
+</html>

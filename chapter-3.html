@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 3 · A framework for system design interviews · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/favicon.svg?v=2">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="assets/styles.css?v=3">
+<script src="assets/app.js?v=3"></script>
+<style>
+  .steps4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  .steps4 .st { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface); cursor: pointer; transition: all .2s; }
+  .steps4 .st.on { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); }
+  .steps4 .st b { display: block; font-size: 13px; color: var(--accent); font-family: var(--mono); }
+  .timebar { display: flex; height: 34px; border-radius: 10px; overflow: hidden; margin: 12px 0; }
+  .timebar span { display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 600; transition: width .3s; white-space: nowrap; overflow: hidden; }
+  .chat { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow: auto; padding: 8px; background: var(--surface-2); border-radius: 10px; }
+  .bubble { max-width: 78%; padding: 8px 12px; border-radius: 14px; font-size: 14.5px; animation: fadeIn .3s ease both; }
+  .bubble.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.them { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .bubble.note { align-self: center; background: transparent; color: var(--muted); font-size: 12.5px; }
+  .pickq { display: grid; gap: 6px; margin-top: 10px; }
+  .pickq .btn { text-align: left; }
+  .pickq .btn.good { background: var(--good-soft); border-color: var(--good); }
+  .pickq .btn.bad { background: var(--bad-soft); border-color: var(--bad); }
+  .sort-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: 17px; text-align: center; background: var(--surface-2); min-height: 80px; display: grid; place-items: center; }
+  .palette { display: flex; flex-wrap: wrap; gap: 6px; }
+  .palette .btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .big-timer { font-family: var(--mono); font-size: 42px; font-weight: 700; text-align: center; }
+  @media (max-width: 900px) { .steps4 { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 3</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 03</span>
+      <h1>A framework for system design interviews</h1>
+      <p>"Design a video platform in 45 minutes" sounds impossible, and it is, if you mean the real thing. Nobody expects that. What they expect is a calm, structured conversation that shows how you think. This chapter gives you a four-step routine you can run on any question, and lets you rehearse each step.</p>
+      <div class="row"><span class="tag">⏱ ~40 min</span><span class="tag">7 lessons</span><span class="tag">7 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <!-- 1 -->
+    <section class="lesson" id="s1" data-title="What interviewers look for">
+      <h2><span class="n">01</span>What the interviewer is really testing</h2>
+      <p>A system design interview imitates a normal workday: two engineers at a whiteboard, an ambiguous problem, and no single right answer. The final diagram matters less than how you got there.</p>
+      <div class="two">
+        <div class="pane"><h4>✅ Signals they want</h4><ul><li>You collaborate and treat them like a teammate</li><li>You ask good questions before designing</li><li>You stay calm with ambiguity and pressure</li><li>You explain trade-offs and defend choices, yet take feedback well</li></ul></div>
+        <div class="pane"><h4>🚩 Red flags</h4><ul><li><b>Over-engineering</b>: building for 1 billion users when the brief says 10,000</li><li>Tunnel vision: one idea, no alternatives</li><li>Stubbornness when challenged</li><li>Long silences with no narration</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Green flag or red flag?</div>
+        <div class="lab-body">
+          <p class="readout">Here's something a candidate says. How would an interviewer read it?</p>
+          <div class="sort-card" id="flagCard"></div>
+          <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="flagGreen">🟢 Green flag</button><button class="btn" id="flagRed">🚩 Red flag</button></div>
+          <div class="step-note" id="flagFb">Choose one.</div>
+          <div class="kpis"><div class="kpi"><b id="flagScore">0/0</b><span>correct</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 7</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+
+    <!-- 2 -->
+    <section class="lesson" id="s2" data-title="The four-step framework">
+      <h2><span class="n">02</span>The four-step framework</h2>
+      <p>Every question is different, but the shape of a good session is always the same. Click each step.</p>
+      <div class="steps4" id="steps4"></div>
+      <div class="step-note" id="stepDetail"></div>
+      <h3>Suggested time budget for a 45-minute interview</h3>
+      <div class="timebar">
+        <span style="width:15%;background:#6366f1">Scope 3–10m</span>
+        <span style="width:28%;background:#10a36b">High-level 10–15m</span>
+        <span style="width:45%;background:#c98a07">Deep dive 10–25m</span>
+        <span style="width:12%;background:#d9443b">Wrap 3–5m</span>
+      </div>
+      <p class="readout">These are rough ranges. The interviewer's interests decide the real split.</p>
+      <div class="section-foot"><span class="readout">Lesson 2 of 7</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+
+    <!-- 3 -->
+    <section class="lesson" id="s3" data-title="Step 1: Understand the problem">
+      <h2><span class="n">03</span>Step 1 · Understand the problem and set the scope</h2>
+      <p>The biggest mistake is answering too fast. Racing to a solution earns nothing here; designing the wrong system is a serious red flag. Slow down and ask questions. When the interviewer says "you decide", state your assumption out loud and <b>write it down</b>.</p>
+      <div class="two">
+        <div class="pane"><h4>Questions that almost always help</h4><ul><li>Which features are in scope? Which matter most?</li><li>How many users? How many daily active?</li><li>How fast is growth expected (3, 6, 12 months)?</li><li>Web, mobile or both?</li><li>Existing tech stack or services we can reuse?</li></ul></div>
+        <div class="pane"><h4>Also clarify</h4><ul><li>Read-heavy or write-heavy?</li><li>Latency and consistency expectations</li><li>Data retention and size of objects</li><li>Security, privacy or compliance constraints</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Scope a "design a photo-sharing app" question</div>
+        <div class="lab-body">
+          <p class="readout">You have a budget of <b>5 questions</b>. Pick the most useful ones. The interviewer answers in the chat.</p>
+          <div class="chat" id="scopeChat"><div class="bubble them">Let's design a photo-sharing app. Where would you like to start?</div></div>
+          <div class="pickq" id="scopeQs"></div>
+          <div class="kpis"><div class="kpi"><b id="scopeLeft">5</b><span>questions left</span></div><div class="kpi"><b id="scopePts">0</b><span>insight points</span></div></div>
+          <div class="pane" id="scopeNotes" style="display:none"><h4>📝 Your written assumptions</h4><ul id="scopeList"></ul></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 7</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+
+    <!-- 4 -->
+    <section class="lesson" id="s4" data-title="Step 2: High-level design">
+      <h2><span class="n">04</span>Step 2 · Propose a high-level design and get buy-in</h2>
+      <p>Sketch a first blueprint and <b>ask for feedback</b> early. Draw boxes for the key pieces (clients, APIs, web servers, data stores, cache, CDN, queue) and walk one or two concrete use cases through them. Check with a quick estimate (Chapter 2) that the blueprint fits the scale.</p>
+      <p>Should you include API endpoints or a database schema? It depends on the size of the problem. For "design a search engine" that's too low-level; for "design the backend of a multiplayer card game" it's fair game. Ask.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Assemble the photo-sharing blueprint</div>
+        <div class="lab-body">
+          <p class="readout">Pick the components you'd put on the whiteboard first. The diagram builds as you go, and you get feedback when you ask for it.</p>
+          <div class="palette" id="bpPal"></div>
+          <svg id="bpSvg" viewBox="0 0 760 300" style="margin-top:12px"></svg>
+          <div class="row"><button class="btn primary" id="bpAsk">🙋 "Does this direction look right to you?"</button><button class="btn" id="bpReset">Reset</button></div>
+          <div class="step-note" id="bpFb">Add components, then ask the interviewer for feedback.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 7</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="lesson" id="s5" data-title="Step 3: Design deep dive">
+      <h2><span class="n">05</span>Step 3 · Design deep dive</h2>
+      <p>By now you've agreed on goals, sketched the blueprint and heard initial feedback. Next, work with the interviewer to pick which components to explore in depth. A senior interview may lean on bottlenecks and resource estimates; others want detail on one or two specific components.</p>
+      <p><b>Manage your time.</b> Some details are fascinating but don't show design ability. Explaining a ranking algorithm's maths for ten minutes says little about building a scalable system.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Which deep dives earn the most signal?</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Problem <select id="ddProb"></select></label></div>
+          <p class="readout">You have time for about 3 deep dives. Pick them.</p>
+          <div class="pickq" id="ddOpts"></div>
+          <div class="step-note" id="ddFb">Pick three topics.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 7</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <!-- 6 -->
+    <section class="lesson" id="s6" data-title="Step 4: Wrap up">
+      <h2><span class="n">06</span>Step 4 · Wrap up</h2>
+      <p>The last few minutes shape the impression you leave. Never claim the design is perfect; there's always something to improve, and spotting it shows critical thinking.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Build your closing (pick 3–4 items, then hear how it sounds)</div>
+        <div class="lab-body">
+          <div class="pickq" id="wuOpts"></div>
+          <div class="row" style="margin-top:10px"><button class="btn primary" id="wuGo">🎤 Deliver closing</button></div>
+          <div class="chat" id="wuChat" style="margin-top:10px;display:none"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 7</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <!-- 7 -->
+    <section class="lesson" id="s7" data-title="Dos, don'ts and timing">
+      <h2><span class="n">07</span>Dos, don'ts and a mock-interview timer</h2>
+      <div class="two">
+        <div class="pane"><h4>👍 Do</h4><ul><li>Ask for clarification; don't trust your own assumptions blindly</li><li>Remember there's no single best answer: a startup and a giant need different designs</li><li>Think out loud</li><li>Offer more than one approach when you can</li><li>Design the most critical components first</li><li>Bounce ideas off the interviewer</li><li>Keep going when it gets hard</li></ul></div>
+        <div class="pane"><h4>👎 Don't</h4><ul><li>Arrive without practising common questions</li><li>Jump to a solution before clarifying</li><li>Go deep on one component before the big picture exists</li><li>Stay stuck silently. Ask for a hint</li><li>Think in silence</li><li>Assume you're done after the diagram. Ask for feedback early and often</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Mock interview timer</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Practice prompt <select id="mtProb"></select></label><label class="ctl">Length <select id="mtLen"><option value="45">45 min</option><option value="60">60 min</option><option value="2">2 min (demo)</option></select></label></div>
+          <div class="big-timer" id="mtClock">45:00</div>
+          <div class="timebar" id="mtBar"></div>
+          <div class="step-note" id="mtStep">Press start. The timer tells you when to move to the next step.</div>
+          <div class="row"><button class="btn primary" id="mtStart">▶ Start</button><button class="btn" id="mtNext">Next step →</button><button class="btn" id="mtReset">Reset</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 7</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+      <table class="cmp">
+        <tr><th>Step</th><th>Goal</th><th>Time (45 min)</th><th>Don't forget</th></tr>
+        <tr><td>1 · Scope</td><td>Features, users, scale, constraints</td><td>3–10 min</td><td>Write assumptions down</td></tr>
+        <tr><td>2 · High level</td><td>Blueprint everyone agrees on</td><td>10–15 min</td><td>Ask "does this look right?"; do a quick estimate</td></tr>
+        <tr><td>3 · Deep dive</td><td>Depth on the 2–3 most important parts</td><td>10–25 min</td><td>Follow the interviewer's interest; watch the clock</td></tr>
+        <tr><td>4 · Wrap up</td><td>Bottlenecks, failures, ops, next 10×</td><td>3–5 min</td><td>Never say it's perfect; recap briefly</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=system+design+interview+framework">System design interview framework</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=mock+system+design+interview">Mock system design interviews</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://github.com/donnemartin/system-design-primer#how-to-approach-a-system-design-interview-question">System Design Primer: how to approach a question</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-2.html"><span class="num">← PREVIOUS</span><h3>Ch. 2 · Back-of-the-envelope estimation</h3></a>
+        <a class="card" href="chapter-4.html" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 4 · Design a rate limiter</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-3.js?v=3"></script>
+</body>
+</html>

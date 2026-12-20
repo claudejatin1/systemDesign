@@ -90,5 +90,58 @@
     $$(".toc a").forEach(a => a.addEventListener("click", () => $("#toc").classList.remove("open")));
   }
 
-  window.SD = { Progress, initChapter };
+  // Flashcards widget: expects #fc, #fcFront, #fcBack, #fcPrev, #fcNext, #fcShuffle, #fcPos, #flashcards.
+  function flashcards(cards) {
+    const $ = (s) => document.querySelector(s);
+    let i = 0;
+    const fc = $("#fc");
+    const show = () => {
+      fc.classList.remove("flipped");
+      setTimeout(() => { $("#fcFront").textContent = cards[i][0]; $("#fcBack").textContent = cards[i][1]; }, 150);
+      $("#fcPos").textContent = `${i + 1} / ${cards.length}`;
+    };
+    fc.onclick = () => fc.classList.toggle("flipped");
+    $("#fcPrev").onclick = () => { i = (i - 1 + cards.length) % cards.length; show(); };
+    $("#fcNext").onclick = () => { i = (i + 1) % cards.length; show(); };
+    $("#fcShuffle").onclick = () => { cards = cards.sort(() => Math.random() - .5); i = 0; show(); };
+    document.addEventListener("keydown", e => {
+      const r = $("#flashcards").getBoundingClientRect();
+      if (r.top > innerHeight || r.bottom < 0 || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (e.key === " ") { e.preventDefault(); fc.classList.toggle("flipped"); }
+      if (e.key === "ArrowRight") $("#fcNext").click();
+      if (e.key === "ArrowLeft") $("#fcPrev").click();
+    });
+    $("#fcFront").textContent = cards[0][0]; $("#fcBack").textContent = cards[0][1]; $("#fcPos").textContent = `1 / ${cards.length}`;
+  }
+
+  // Quiz widget: Q = [[question, [options], correctIndex, explanation], ...]; expects #quizBox, #quizScore, #quizRetry.
+  function quiz(chapterId, Q) {
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    let answered = 0, score = 0;
+    function build() {
+      answered = 0; score = 0; $("#quizScore").textContent = "";
+      $("#quizBox").innerHTML = Q.map((q, i) => `<div class="quiz-q" data-i="${i}"><p class="q">${i + 1}. ${q[0]}</p>${q[1].map((o, j) => `<button class="btn opt" data-j="${j}">${o}</button>`).join("")}<p class="explain">💡 ${q[3]}</p></div>`).join("");
+      $$(".quiz-q").forEach(box => {
+        const q = Q[+box.dataset.i];
+        $$(".opt", box).forEach(b => b.onclick = () => {
+          if (box.classList.contains("answered")) return;
+          box.classList.add("answered");
+          const j = +b.dataset.j;
+          $$(".opt", box)[q[2]].classList.add("right");
+          if (j !== q[2]) b.classList.add("wrong"); else score++;
+          answered++;
+          if (answered === Q.length) {
+            const prev = Progress.chapter(chapterId).quiz;
+            if (!prev || score >= prev.score) Progress.setQuiz(chapterId, score, Q.length);
+            $("#quizScore").textContent = `Score: ${score}/${Q.length} ${score === Q.length ? "🏆 Perfect!" : score >= 7 ? "🎉 Nice work!" : "📖 Review the labs and try again."}`;
+          } else $("#quizScore").textContent = `${answered}/${Q.length} answered`;
+        });
+      });
+    }
+    $("#quizRetry").onclick = build;
+    build();
+  }
+
+  window.SD = { Progress, initChapter, flashcards, quiz };
 })();
