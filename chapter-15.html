@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter 15 · Design Google Drive · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; margin-top: 10px; }
+  .blocks i { height: 40px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); font-style: normal; font-family: var(--mono); font-size: 10px; display: grid; place-items: center; transition: all .25s; }
+  .blocks i.chg { background: var(--accent-soft); border-color: var(--accent); }
+  .blocks i.up { background: var(--good); color: #fff; border-color: var(--good); }
+  .pipe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pipe span { padding: 8px 12px; border-radius: 10px; background: var(--surface-2); border: 1.5px solid var(--border); font-size: 13.5px; transition: all .25s; }
+  .pipe span.on { border-color: var(--accent); background: var(--accent-soft); }
+  .pipe span.done { border-color: var(--good); }
+  .pipe i { color: var(--muted); font-style: normal; }
+  .devs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  textarea.doc { width: 100%; min-height: 70px; font: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--border); padding: 8px; background: var(--surface); color: var(--text); }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 15</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 15</span>
+      <h1>Design Google Drive</h1>
+      <p>Cloud file storage keeps your documents, photos and folders in sync across laptop, phone and browser, and lets you share them. Storing bytes is the easy part. The hard parts are uploading only what changed, never losing a file, resolving two people editing at once, and keeping storage costs sane.</p>
+      <div class="row"><span class="tag">⏱ ~55 min</span><span class="tag">7 lessons</span><span class="tag">6 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Scope and scale">
+      <h2><span class="n">01</span>What we're building</h2>
+<div class="two">
+        <div class="pane"><h4>Agreed scope</h4><ul><li>Upload and download files; any file type</li><li>Sync files across devices</li><li>See revision history</li><li>Share with friends, family, coworkers</li><li>Notify when a file is edited, deleted or shared</li><li>Max file size 10 GB; files encrypted at rest</li><li>50 million sign-ups, 10 million daily active users</li></ul></div>
+        <div class="pane"><h4>Non-negotiables</h4><ul><li><b>Reliability</b>: losing data is unacceptable</li><li><b>Fast sync</b>, or people give up on the product</li><li><b>Bandwidth</b>: mobile data plans are limited</li><li>Scalability and high availability</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · How much storage?</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Signed-up users (millions) <b id="scUV"></b><input type="range" id="scU" min="1" max="500" value="50"></label>
+            <label>Free space per user (GB) <b id="scGV"></b><input type="range" id="scG" min="1" max="100" value="10"></label>
+            <label>Daily active users (millions) <b id="scDV"></b><input type="range" id="scD" min="1" max="100" value="10"></label>
+            <label>Uploads per active user per day <b id="scFV"></b><input type="range" id="scF" min="1" max="10" value="2"></label>
+          </div>
+          <div class="work" id="scWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 7</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="From one server to many">
+      <h2><span class="n">02</span>Starting simple, then scaling out</h2>
+<p>Start with a single server: a web server for uploads and downloads, a database for metadata, and a local disk with one directory per user, called a namespace. APIs:</p>
+      <ul>
+        <li><code>POST /files/upload?uploadType=resumable</code>: simple uploads for small files; <b>resumable</b> uploads for large files that may be interrupted</li>
+        <li><code>GET /files/download?path=/recipes/soup.txt</code></li>
+        <li><code>GET /files/list_revisions?path=…&amp;limit=20</code></li>
+      </ul>
+      <p>All over HTTPS, with authentication. Soon the disk fills up. Sharding by user helps but a single machine failing still loses data, so files move to <b>cloud object storage</b> (like Amazon S3) with replication across regions. Then: a <b>load balancer</b> over many stateless web servers, the metadata DB moved off the server with replication and sharding, and file storage in S3 replicated to two regions.</p>
+      <div class="section-foot"><span class="readout">Lesson 2 of 7</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Blocks and delta sync">
+      <h2><span class="n">03</span>Upload only what changed</h2>
+<p>The key trick is that files are split into <b>blocks</b> (up to about 4 MB each). Each block gets a hash, and a file is just an ordered list of block hashes. <b>Block servers</b> do the splitting, compression and encryption before uploading blocks to cloud storage.</p>
+      <ul>
+        <li><b>Delta sync</b>: when a file changes, only the blocks that changed are uploaded.</li>
+        <li><b>Compression</b>: blocks are compressed with an algorithm suited to the type (gzip or bzip2 for text; specialised ones for images and video).</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Edit a 40 MB file</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="bkEdit">Edit a paragraph</button><button class="btn" id="bkAppend">Append a page</button><button class="btn" id="bkBig">Rewrite half</button><label class="ctl"><input type="checkbox" id="bkDelta" checked> Delta sync</label><button class="btn primary" id="bkSync">Sync</button></div>
+          <div class="blocks" id="bkBox"></div>
+          <div class="kpis"><div class="kpi"><b id="bkUp">0</b><span>MB uploaded</span></div><div class="kpi"><b id="bkSave">0</b><span>bandwidth saved</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 7</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Consistency and conflicts">
+      <h2><span class="n">04</span>Two people, one file</h2>
+<p>The metadata must be <b>strongly consistent</b>: every device should see the same file list and versions. Caches are kept consistent by invalidating on writes, and a relational database gives ACID transactions out of the box, so it's the natural fit.</p>
+      <p>When two people edit the same file at nearly the same time, the system processes the <b>first version that reaches it</b>. The later one becomes a <b>conflict</b>: the user is shown both their copy and the server's latest version, and decides whether to merge them or keep one.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Edit the same note on two devices</div>
+        <div class="lab-body">
+          <div class="devs">
+            <div class="pane"><h4>💻 Alex's laptop</h4><textarea class="doc" id="cfA">Team lunch on Friday at 1pm.</textarea><button class="btn" id="cfSaveA" style="margin-top:6px">Save</button></div>
+            <div class="pane"><h4>📱 Bea's phone</h4><textarea class="doc" id="cfB">Team lunch on Friday at 1pm.</textarea><button class="btn" id="cfSaveB" style="margin-top:6px">Save</button></div>
+          </div>
+          <div class="step-note" id="cfNote">Change both notes, then save them one after the other.</div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="cfReset">Reset</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 7</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Upload and download flows">
+      <h2><span class="n">05</span>What happens on each save</h2>
+<p>Saving a file starts two requests in parallel: one for <b>metadata</b> and one for the <b>content</b>. The file is marked “pending” until the upload completes, then “uploaded”. Other devices learn about the change through the <b>notification service</b>, which uses <b>long polling</b>: each client holds a request open and is told as soon as something changes, then fetches the new metadata and downloads only the blocks it lacks. If a client is offline, changes wait in an offline backup queue until it reconnects.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Follow a save to another device</div>
+        <div class="lab-body">
+          <div class="pipe" id="flPipe"></div>
+          <div class="step-note" id="flNote"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="flPrev">← Back</button><button class="btn primary" id="flNext">Next step →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 7</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s6" data-title="Saving storage">
+      <h2><span class="n">06</span>Dedupe, limits and cold storage</h2>
+<p>Keeping every version of every file forever is expensive. Three ways to save:</p>
+      <ul>
+        <li><b>Deduplicate blocks.</b> Two blocks with the same hash are identical, so store them once, across versions and even across users.</li>
+        <li><b>Smarter backups.</b> Cap the number of versions kept, and keep valuable versions: a file edited 1,000 times in an hour doesn't need 1,000 saved copies.</li>
+        <li><b>Cold storage.</b> Data that hasn't been touched for months moves to a much cheaper archive tier (like Amazon S3 Glacier).</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · A year of storage for one heavy user</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl"><input type="checkbox" id="svDedupe"> Block dedupe</label><label class="ctl"><input type="checkbox" id="svCap"> Keep at most 10 versions</label><label class="ctl"><input type="checkbox" id="svCold"> Move cold data to archive</label></div>
+          <div id="svBars" style="margin-top:10px"></div>
+          <div class="work" id="svWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 7</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s7" data-title="Handling failures">
+      <h2><span class="n">07</span>When parts break</h2>
+<table class="cmp">
+        <tr><th>Failure</th><th>What happens</th></tr>
+        <tr><td>Load balancer</td><td>A secondary takes over; they monitor each other with heartbeats</td></tr>
+        <tr><td>Block server</td><td>Other servers pick up its unfinished jobs</td></tr>
+        <tr><td>Cloud storage</td><td>Files are replicated across regions; read from another region</td></tr>
+        <tr><td>API server</td><td>Stateless: the load balancer sends traffic elsewhere</td></tr>
+        <tr><td>Metadata cache</td><td>Replicated; replace a failed node</td></tr>
+        <tr><td>Metadata DB</td><td>Promote a replica if the primary dies; spread reads across replicas</td></tr>
+        <tr><td>Notification service</td><td>Each server holds many long-poll connections; clients reconnect to others, which takes time</td></tr>
+        <tr><td>Offline backup queue</td><td>Replicated; consumers re-subscribe to the backup</td></tr>
+      </table>
+      <div class="lab">
+        <div class="lab-head">Lab · Break something</div>
+        <div class="lab-body">
+          <div class="servers" id="fxSrv"></div>
+          <div class="step-note" id="fxNote">Click a component to break it.</div>
+        </div>
+      </div>
+      <p><b>Wrap-up.</b> An alternative is uploading straight from the client to cloud storage, which is faster but means chunking, compression and encryption logic in every client, and clients are easier to tamper with. Another is splitting presence (who's online) into its own service so other services can use it.</p>
+      <div class="section-foot"><span class="readout">Lesson 7 of 7</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Topic</th><th>Key idea</th></tr>
+        <tr><td>Blocks</td><td>Files split into ~4 MB blocks, each with a hash</td></tr>
+        <tr><td>Block servers</td><td>Split, compress, encrypt, upload blocks to cloud storage</td></tr>
+        <tr><td>Delta sync</td><td>Upload only changed blocks</td></tr>
+        <tr><td>Metadata</td><td>Relational DB for strong consistency (ACID), cache invalidated on write</td></tr>
+        <tr><td>Conflicts</td><td>First to arrive wins; the other user resolves</td></tr>
+        <tr><td>Notifying devices</td><td>Long polling; offline backup queue for offline clients</td></tr>
+        <tr><td>Storage savings</td><td>Dedupe blocks, cap versions, cold storage</td></tr>
+        <tr><td>Reliability</td><td>Replicate storage across regions; failover for every component</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+google+drive+dropbox+system+design">Design Google Drive / Dropbox</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=dropbox+delta+sync+block+level">How Dropbox delta sync works</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://dropbox.tech/infrastructure/rewriting-the-heart-of-our-sync-engine">Dropbox tech blog: rewriting the sync engine</a></li>
+          <li><a target="_blank" rel="noopener" href="https://aws.amazon.com/s3/storage-classes/">Amazon S3 storage classes</a></li>
+          <li><a target="_blank" rel="noopener" href="https://developers.google.com/drive/api/guides/manage-uploads#resumable">Google Drive API: resumable uploads</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-14.html"><span class="num">← PREVIOUS</span><h3>Ch. 14 · Design YouTube</h3></a>
+        <a class="card" href="chapter-16.html" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 16 · The learning continues</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-15.js?v=1"></script>
+</body>
+</html>

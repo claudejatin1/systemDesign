@@ -19,6 +19,8 @@ Open `index.html` in a browser. No build step, no dependencies. Progress and qui
 - `chapter-12.html` – Design a chat system (7 lessons, 7 labs, flashcards, quiz)
 - `chapter-13.html` – Design a search autocomplete system (6 lessons, 6 labs, flashcards, quiz)
 - `chapter-14.html` – Design YouTube (7 lessons, 6 labs, flashcards, quiz)
+- `chapter-15.html` – Design Google Drive (7 lessons, 6 labs, flashcards, quiz)
+- `chapter-16.html` – The learning continues (patterns recap, mock interview generator, matching game, progress dashboard, reading list)
 - `assets/` – shared styles and scripts
 
 ## Mobile & offline (PWA)
