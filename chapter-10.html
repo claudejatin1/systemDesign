@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter 10 · Design a notification system · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .chan { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+  .chan .c { background: var(--surface-2); border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; }
+  .chan .c .depth { height: 90px; display: flex; flex-direction: column-reverse; gap: 2px; margin: 8px 0; overflow: hidden; }
+  .chan .c .depth i { height: 5px; border-radius: 3px; background: var(--accent); display: block; }
+  .chan .c.down { outline: 2px solid var(--bad); }
+  .chan .c.down .depth i { background: var(--bad); }
+  .tpl-out { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 10px; max-width: 360px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+  .tpl-out b { display: block; margin-bottom: 4px; }
+  .funnel div { margin: 6px 0; }
+  .funnel .bar { height: 26px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 13px; display: flex; align-items: center; padding: 0 10px; white-space: nowrap; transition: width .4s; min-width: 0; }
+  .prefs { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+  .prefs label { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 10</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 10</span>
+      <h1>Design a notification system</h1>
+      <p>Apps nudge us all day: a delivery is arriving, a payment went through, a friend replied. Behind each nudge is a system that takes an event, decides who should hear about it and how, then hands it to Apple, Google, an SMS gateway or an email provider. The tricky parts are not the sending itself but scale, failures and not annoying people.</p>
+      <div class="row"><span class="tag">⏱ ~50 min</span><span class="tag">7 lessons</span><span class="tag">6 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Channels and requirements">
+      <h2><span class="n">01</span>Four ways to reach someone, and what we're building</h2>
+<p>A notification is just a short message pushed to a person, but the <b>channel</b> decides almost everything about how it travels:</p>
+      <table class="cmp">
+        <tr><th>Channel</th><th>Who actually delivers it</th><th>What we must know about the user</th></tr>
+        <tr><td>📱 iOS push</td><td>Apple Push Notification service (APNs)</td><td>A <b>device token</b> issued to our app on that phone</td></tr>
+        <tr><td>🤖 Android push</td><td>Firebase Cloud Messaging (FCM)</td><td>A device registration token</td></tr>
+        <tr><td>💬 SMS</td><td>An SMS gateway (e.g. Twilio, Vonage)</td><td>A verified phone number</td></tr>
+        <tr><td>✉️ Email</td><td>An email service (e.g. SendGrid, Mailchimp, SES)</td><td>An email address</td></tr>
+      </table>
+      <p>We never talk to phones directly. Our job is to build a correct request and hand it to the right <b>third-party provider</b>, which does the last mile.</p>
+      <div class="two">
+        <div class="pane"><h4>Agreed scope</h4><ul><li>Push, SMS and email</li><li>Soft real-time: a short delay under load is fine</li><li>Triggered by client apps or scheduled jobs on the server</li><li>Users can opt out per channel</li></ul></div>
+        <div class="pane"><h4>Example volume per day</h4><ul><li>10 million mobile pushes</li><li>1 million SMS</li><li>5 million emails</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · How busy is it per second?</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Push per day (millions) <b id="qpV"></b><input type="range" id="qp" min="1" max="200" value="10"></label>
+            <label>SMS per day (millions) <b id="qsV"></b><input type="range" id="qs" min="0" max="50" value="1"></label>
+            <label>Email per day (millions) <b id="qeV"></b><input type="range" id="qe" min="0" max="100" value="5"></label>
+            <label>Peak ÷ average <b id="qkV"></b><input type="range" id="qk" min="1" max="10" value="3"></label>
+          </div>
+          <div class="work" id="qWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 7</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Collecting contact info">
+      <h2><span class="n">02</span>Getting tokens, numbers and addresses</h2>
+<p>Before we can notify anyone we need a way to reach them. That information is gathered at two moments: when someone <b>signs up</b> (email, phone number) and when they <b>install the app</b> on a device (the app asks the OS for a push token and sends it to our API).</p>
+      <p>One person can own several devices, so the data model is one-to-many:</p>
+      <div class="two">
+        <div class="pane mono"><h4>user</h4>user_id (PK)<br>email<br>country_code<br>phone_number<br>created_at</div>
+        <div class="pane mono"><h4>device</h4>id (PK)<br>user_id (FK → user)<br>device_token<br>platform (ios / android)<br>last_seen_at</div>
+      </div>
+      <p>Tokens go stale when an app is uninstalled or reinstalled. Providers tell you when a token is invalid; delete it then, or you'll keep paying for pushes that never land.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Register devices for one user</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="dvIos">📱 Install on iPhone</button><button class="btn" id="dvAnd">🤖 Install on Android</button><button class="btn" id="dvUn">🗑 Uninstall the oldest</button><button class="btn primary" id="dvSend">Send a push to this user</button></div>
+          <div class="log" id="dvLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 7</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="A naive first design">
+      <h2><span class="n">03</span>One server that does everything</h2>
+<p>The simplest design is one notification server. Other services call its API, it looks up the user's contact info, builds the payload and calls APNs, FCM, the SMS gateway or the email service itself.</p>
+      <p>It works on day one and then shows three cracks:</p>
+      <ul>
+        <li><b>Single point of failure.</b> If the server dies, nobody gets anything.</li>
+        <li><b>Hard to scale.</b> The database, the cache and the sending code all grow together on one box.</li>
+        <li><b>Slow providers block everyone.</b> Sending is the slow part. If the SMS gateway stalls, the threads waiting on it hold up pushes and emails too.</li>
+      </ul>
+      <p>Try the third problem in the lab in the next lesson: switch it to “single server” and take one provider down.</p>
+      <div class="section-foot"><span class="readout">Lesson 3 of 7</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Queues per channel">
+      <h2><span class="n">04</span>The improved design: decouple with message queues</h2>
+<p>The fix is to split the work and put <b>message queues</b> between the parts:</p>
+      <ol>
+        <li><b>Notification servers</b> (several, behind a load balancer) authenticate the caller, validate the request, fetch contact info and settings from cache/DB, and drop an event onto a queue.</li>
+        <li>There is <b>one queue per channel</b>: iOS, Android, SMS, email. A problem in one channel can't block the others.</li>
+        <li><b>Workers</b> pull from each queue and call the third-party provider. Add workers to a busy queue without touching anything else.</li>
+      </ol>
+      <div class="lab">
+        <div class="lab-head">Lab · Take a provider down</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="fqSingle">Single server, one shared line</button><button class="btn on" id="fqSplit">Queue per channel</button><button class="btn primary" id="fqRun">▶ Run traffic</button></div>
+          <p class="readout" style="margin:8px 0 0">Click a channel to toggle its provider up or down.</p>
+          <div class="chan" id="fqChan"></div>
+          <div class="kpis"><div class="kpi"><b id="fqSent">0</b><span>delivered</span></div><div class="kpi"><b id="fqWait">0</b><span>waiting</span></div><div class="kpi"><b id="fqStuck">0</b><span>healthy channels starved</span></div></div>
+          <div class="step-note" id="fqNote">Run traffic, then knock out SMS in each mode.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 7</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Never lose, rarely repeat">
+      <h2><span class="n">05</span>Reliability: logs, retries and deduplication</h2>
+<p>Two promises matter: <b>don't lose a notification</b>, and try hard not to send it twice.</p>
+      <ul>
+        <li><b>Notification log.</b> Workers record each notification in a database before and after sending. If a worker crashes mid-send, another one can see what is unfinished and pick it up.</li>
+        <li><b>Retries.</b> If a provider call fails, put the job back on the queue and try again later, waiting longer each time (exponential backoff). After a few failures, alert a human.</li>
+        <li><b>Deduplication.</b> Exactly-once delivery is impossible across networks you don't control, but you can get close. Every event carries an ID; before sending, check whether that ID was already handled and drop it if so.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · A flaky provider and repeated events</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Provider failure rate <input type="range" id="rtF" min="0" max="80" value="40"> <b id="rtFV"></b></label><label class="ctl"><input type="checkbox" id="rtRetry" checked> Retry with backoff</label><label class="ctl"><input type="checkbox" id="rtDedupe" checked> Dedupe by event ID</label></div>
+          <div class="row" style="margin-top:8px"><button class="btn primary" id="rtRun">▶ Send 12 events (some repeated)</button></div>
+          <div class="kpis"><div class="kpi"><b id="rtOk">0</b><span>delivered once</span></div><div class="kpi"><b id="rtDup">0</b><span>sent twice (annoying)</span></div><div class="kpi"><b id="rtLost">0</b><span>lost</span></div></div>
+          <div class="log" id="rtLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 7</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s6" data-title="Templates, settings, rate limits">
+      <h2><span class="n">06</span>Being useful instead of noisy</h2>
+<p><b>Templates.</b> Most notifications look alike: “Your order #123 has shipped.” Store a template with placeholders and fill in the values at send time. It keeps the wording consistent and avoids building every message from scratch.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Fill a template</div>
+        <div class="lab-body">
+          <div class="row"><select class="txt" id="tpPick"><option value="ship">Order shipped</option><option value="pay">Payment received</option><option value="otp">Login code</option></select><input class="txt" id="tpName" value="Asha"><input class="txt" id="tpVal" value="#48213"></div>
+          <div class="tpl-out" id="tpOut"></div>
+          <p class="readout" id="tpRaw" style="margin-top:8px"></p>
+        </div>
+      </div>
+      <p><b>Settings and rate limits.</b> People get more control when they can pick channels and topics. Store an <code>opt_in</code> flag per user, channel and type, and check it before anything is queued. On top of that, cap how many notifications one person can get per day, since a flood is the fastest way to get your app's notifications turned off for good.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Opt-ins and a daily cap</div>
+        <div class="lab-body">
+          <div class="prefs"><label><input type="checkbox" id="pfPush" checked> Push</label><label><input type="checkbox" id="pfSms"> SMS</label><label><input type="checkbox" id="pfMail" checked> Email</label><label><input type="checkbox" id="pfPromo"> Marketing</label></div>
+          <div class="row" style="margin-top:8px"><label class="ctl">Daily cap <input type="range" id="pfCap" min="1" max="10" value="3"> <b id="pfCapV"></b></label><button class="btn primary" id="pfRun">Simulate a day of 10 events</button></div>
+          <div class="log" id="pfLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 7</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s7" data-title="Security and tracking">
+      <h2><span class="n">07</span>Security, monitoring and event tracking</h2>
+<ul>
+        <li><b>Security.</b> Only verified clients may call the notification API. Give each client app an <code>appKey</code> and <code>appSecret</code> and authenticate every request, so a stranger can't send messages to your users.</li>
+        <li><b>Queue monitoring.</b> The key metric is how many notifications are waiting. A steadily growing queue means workers can't keep up, so add more.</li>
+        <li><b>Event tracking.</b> Record what happens to each notification (pending, sent, delivered, clicked, unsubscribed) and send those events to analytics. That's how product teams learn which messages help and which annoy.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · The delivery funnel</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Message quality <input type="range" id="tkQ" min="1" max="10" value="5"> <b id="tkQV"></b></label><label class="ctl">Per day <input type="range" id="tkF" min="1" max="10" value="2"> <b id="tkFV"></b></label><button class="btn primary" id="tkRun">Send 10,000</button></div>
+          <div class="funnel" id="tkFunnel"></div>
+          <div class="step-note" id="tkNote">Try a low-quality message sent many times a day.</div>
+        </div>
+      </div>
+      <p><b>Wrap-up.</b> The final design: callers → load balancer → notification servers (auth, rate limit, settings, templates) → a queue per channel → workers with a notification log and retries → APNs / FCM / SMS / email, with analytics on every step.</p>
+      <div class="section-foot"><span class="readout">Lesson 7 of 7</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Problem</th><th>Answer</th></tr>
+        <tr><td>Reaching phones</td><td>Device tokens + APNs / FCM; delete invalid tokens</td></tr>
+        <tr><td>Single point of failure</td><td>Many stateless notification servers behind a load balancer</td></tr>
+        <tr><td>One slow provider blocks all</td><td>A message queue per channel, separate worker pools</td></tr>
+        <tr><td>Losing notifications</td><td>Notification log in a DB + retries with backoff</td></tr>
+        <tr><td>Duplicates</td><td>Event ID check before sending (close to, not exactly, once)</td></tr>
+        <tr><td>Annoying users</td><td>Opt-in settings per channel/type + per-user daily cap</td></tr>
+        <tr><td>Spam via our API</td><td>appKey / appSecret authentication</td></tr>
+        <tr><td>Knowing it works</td><td>Queue-depth monitoring + event tracking funnel</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+a+notification+system+system+design">Design a notification system</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=how+push+notifications+work+apns+fcm">How APNs and FCM push works</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns">Apple: sending notifications to APNs</a></li>
+          <li><a target="_blank" rel="noopener" href="https://firebase.google.com/docs/cloud-messaging">Firebase Cloud Messaging overview</a></li>
+          <li><a target="_blank" rel="noopener" href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/">AWS: exponential backoff and jitter</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-9.html"><span class="num">← PREVIOUS</span><h3>Ch. 9 · Web crawler</h3></a>
+        <div class="card locked" style="text-align:right"><span class="num">NEXT</span><h3>Ch. 11 · News feed system</h3><p>Coming soon</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-10.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter 9 · Design a web crawler · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .hostrow { display: grid; grid-template-columns: 120px 1fr 60px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; }
+  textarea.robots { width: 100%; min-height: 130px; font-family: var(--mono); font-size: 13px; border-radius: 10px; border: 1px solid var(--border); padding: 10px; background: var(--surface); color: var(--text); }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 9</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 09</span>
+      <h1>Design a web crawler</h1>
+      <p>A crawler starts from a handful of URLs, downloads those pages, finds the links inside, and repeats, potentially across billions of pages. The basic loop fits in ten lines. Doing it fast, politely, without getting stuck and without downloading the same thing twice is the real design problem.</p>
+      <div class="row"><span class="tag">⏱ ~55 min</span><span class="tag">7 lessons</span><span class="tag">6 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Uses and requirements">
+      <h2><span class="n">01</span>What crawlers are for, and what we're building</h2>
+      <div class="two">
+        <div class="pane"><h4>Common uses</h4><ul><li><b>Search indexing</b>: collect pages for a search engine</li><li><b>Web archiving</b>: preserve pages for the future</li><li><b>Web mining</b>: extract knowledge (prices, research, sentiment)</li><li><b>Web monitoring</b>: spot copyright or trademark misuse</li></ul></div>
+        <div class="pane"><h4>Agreed scope</h4><ul><li>Purpose: search engine indexing</li><li>~1 billion pages per month</li><li>HTML only; store pages for 5 years</li><li>Ignore duplicate content</li></ul></div>
+      </div>
+      <p>Qualities that matter: <b>scalability</b> (parallel crawling), <b>robustness</b> (bad HTML, crashes, traps), <b>politeness</b> (don't hammer one site), and <b>extensibility</b> (new content types later).</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Size the crawler</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Pages per month (billions) <b id="cNV"></b><input type="range" id="cN" min="0.1" max="10" step="0.1" value="1"></label>
+            <label>Average page size (KB) <b id="cSV"></b><input type="range" id="cS" min="50" max="2000" step="50" value="500"></label>
+            <label>Years to keep <b id="cYV"></b><input type="range" id="cY" min="1" max="10" value="5"></label>
+          </div>
+          <div class="work" id="cWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 7</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s2" data-title="The crawl pipeline">
+      <h2><span class="n">02</span>The crawl pipeline, component by component</h2>
+      <p>Step through one URL's journey. Each stage does one job.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Follow a URL through the crawler</div>
+        <div class="lab-body">
+          <svg id="plSvg" viewBox="0 0 760 330"></svg>
+          <div class="step-note" id="plNote"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="plPrev">← Back</button><button class="btn primary" id="plNext">Next step →</button><button class="btn" id="plAuto">▶ Auto</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 7</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s3" data-title="BFS and politeness">
+      <h2><span class="n">03</span>Traversal order and politeness</h2>
+      <p>The web is a graph: pages are nodes, links are edges. <b>Depth-first</b> search can wander arbitrarily deep, so crawlers use <b>breadth-first</b> with a FIFO queue. Plain BFS has two problems though:</p>
+      <ul>
+        <li>Most links on a page point to the <b>same host</b>. Fetching them back to back floods that server. That's impolite and can get you blocked.</li>
+        <li>Plain BFS treats every URL equally, ignoring quality and freshness.</li>
+      </ul>
+      <p>The fix for politeness: keep <b>one queue per host</b>, map each host to a queue, and have a worker for each queue fetch with a <b>delay</b> between requests to the same host.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Naive BFS vs per-host queues</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="poNaive">Naive single FIFO</button><button class="btn" id="poPolite">Per-host queues + delay</button><button class="btn primary" id="poRun">▶ Crawl 5 seconds</button></div>
+          <p class="readout" style="margin:10px 0 4px">Peak requests per second hitting each host (the site's limit is 3/s):</p>
+          <div id="poBars"></div>
+          <div class="step-note" id="poNote">Run both modes and compare.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 7</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s4" data-title="Priority and freshness">
+      <h2><span class="n">04</span>Priority, freshness and frontier storage</h2>
+      <p>A forum post with no links and a major news homepage shouldn't wait in the same line. A <b>prioritizer</b> scores URLs (by link-based importance, traffic, update frequency…) and drops them into priority queues. A <b>queue selector</b> then picks from high-priority queues more often. Behind it, the politeness queues still enforce per-host delays.</p>
+      <p><b>Freshness:</b> pages change, so re-crawl them, more often for pages that change a lot or matter more.</p>
+      <p><b>Storage:</b> the frontier can hold hundreds of millions of URLs. Keep most on disk, with in-memory buffers for enqueue/dequeue that are flushed to disk periodically.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Prioritizer and biased queue selection</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn primary" id="prAdd">＋ Discover 8 URLs</button><button class="btn" id="prPick">Pick next 6 to crawl</button><label class="ctl">High-priority bias <input type="range" id="prBias" min="1" max="10" value="6"> <b id="prBiasV"></b></label></div>
+          <div class="queues" id="prQs" style="margin-top:10px"></div>
+          <div class="log" id="prLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 7</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s5" data-title="The HTML downloader">
+      <h2><span class="n">05</span>The HTML downloader: robots.txt and speed</h2>
+      <p>Before crawling a site, read its <code>robots.txt</code>, the file where site owners say which paths crawlers may visit. Cache it rather than downloading it before every page.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · robots.txt tester</div>
+        <div class="lab-body">
+<textarea class="robots" id="rbTxt">User-agent: *
+Disallow: /checkout/
+Disallow: /account
+Allow: /account/help
+
+User-agent: StudyBot
+Disallow: /drafts/</textarea>
+          <div class="row" style="margin-top:8px"><label class="ctl">Crawler <select id="rbAgent"><option>StudyBot</option><option>OtherBot</option></select></label><input class="txt" id="rbPath" value="/account/settings" style="flex:1;min-width:160px"><button class="btn primary" id="rbTest">Can I crawl it?</button></div>
+          <div class="step-note" id="rbOut">Test a path.</div>
+        </div>
+      </div>
+      <h3>Making downloads fast</h3>
+      <div class="two">
+        <div class="pane"><h4>⚡ Distributed crawl</h4>Split the URL space across many servers, each running many threads.</div>
+        <div class="pane"><h4>🗂 DNS cache</h4>DNS lookups can take 10–200 ms and are often synchronous. Keep a hostname→IP cache, refreshed periodically.</div>
+        <div class="pane"><h4>🌍 Locality</h4>Place crawl servers near the sites they crawl.</div>
+        <div class="pane"><h4>⏱ Short timeouts</h4>Some servers are painfully slow. Give up after a set time and move on.</div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 7</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s6" data-title="Duplicates and traps">
+      <h2><span class="n">06</span>Duplicate content and spider traps</h2>
+      <p>A large share of pages on the web are duplicates or near-duplicates. Comparing pages character by character is far too slow; compare a <b>hash</b> (fingerprint) of the content instead ("content seen?"). Likewise keep a set of URLs already visited ("URL seen?"), often with a Bloom filter.</p>
+      <p>A <b>spider trap</b> is a page structure that generates endless URLs, like a calendar whose "next month" link never ends, or <code>/a/a/a/a/…</code>. Defences: a maximum URL length or depth, per-site page budgets, and manual blocklists.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Content seen? and a calendar trap</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn primary" id="dpRun">▶ Crawl the demo site</button><label class="ctl"><input type="checkbox" id="dpHash" checked> Content-hash dedup</label><label class="ctl"><input type="checkbox" id="dpDepth" checked> Max depth 4</label></div>
+          <div class="kpis"><div class="kpi"><b id="dpFetched">0</b><span>pages fetched</span></div><div class="kpi"><b id="dpStored">0</b><span>pages stored</span></div><div class="kpi"><b id="dpDup">0</b><span>duplicates skipped</span></div><div class="kpi"><b id="dpTrap">0</b><span>trap URLs cut off</span></div></div>
+          <div class="log" id="dpLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 7</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s7" data-title="Robustness and wrap-up">
+      <h2><span class="n">07</span>Robustness, extensibility and wrap-up</h2>
+      <div class="two">
+        <div class="pane"><h4>🛡 Robustness</h4><ul><li>Consistent hashing spreads load across downloaders, so they can join or leave</li><li>Save crawl state so a crash can resume</li><li>Catch exceptions; one bad page must not kill the crawler</li><li>Validate data to avoid errors downstream</li></ul></div>
+        <div class="pane"><h4>🧩 Extensibility</h4>Design the parser stage as plug-in modules: add a PNG downloader or a copyright-monitoring module without touching the rest.</div>
+        <div class="pane"><h4>🧹 Data noise</h4>Ads, code snippets, spam: filter what has no value for indexing.</div>
+        <div class="pane"><h4>🗣 Extra talking points</h4><ul><li>Server-side rendering for JavaScript-heavy pages</li><li>Filtering low-quality and spam pages</li><li>Replicating and sharding the data layer</li><li>Horizontal scaling of crawl servers (stateless)</li><li>Analytics on crawl health</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 7</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+      <table class="cmp">
+        <tr><th>Component</th><th>Job</th></tr>
+        <tr><td>Seed URLs</td><td>Starting points (e.g. popular sites per country or topic)</td></tr>
+        <tr><td>URL frontier</td><td>Queue of URLs to fetch: prioritized, polite, persistent</td></tr>
+        <tr><td>HTML downloader</td><td>Fetch pages; obey robots.txt; use DNS cache and timeouts</td></tr>
+        <tr><td>Content parser</td><td>Validate and parse HTML</td></tr>
+        <tr><td>Content seen?</td><td>Hash-based duplicate detection</td></tr>
+        <tr><td>Content storage</td><td>Disk for most, memory for hot content</td></tr>
+        <tr><td>URL extractor + filter</td><td>Pull links, normalise to absolute URLs, drop blocked or unwanted ones</td></tr>
+        <tr><td>URL seen?</td><td>Skip already-visited URLs (hash set / Bloom filter)</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+a+web+crawler+system+design">Design a web crawler</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=url+frontier+politeness+crawler">URL frontier and politeness</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc9309">RFC 9309: Robots Exclusion Protocol</a></li>
+          <li><a target="_blank" rel="noopener" href="https://nlp.stanford.edu/IR-book/html/htmledition/web-crawling-and-indexes-1.html">Introduction to Information Retrieval: web crawling</a></li>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Spider_trap">Spider trap (Wikipedia)</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-8.html"><span class="num">← PREVIOUS</span><h3>Ch. 8 · URL shortener</h3></a>
+        <a class="card" href="chapter-10.html" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 10 · Notification system</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-9.js?v=1"></script>
+</body>
+</html>
