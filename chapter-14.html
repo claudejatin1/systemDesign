@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter 14 · Design YouTube · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .pipe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pipe span { padding: 8px 12px; border-radius: 10px; background: var(--surface-2); border: 1.5px solid var(--border); font-size: 13.5px; transition: all .25s; }
+  .pipe span.on { border-color: var(--accent); background: var(--accent-soft); }
+  .pipe span.done { border-color: var(--good); }
+  .pipe i { color: var(--muted); font-style: normal; }
+  .chunks { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 10px; }
+  .chunks i { height: 26px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); transition: background .2s; }
+  .chunks i.up { background: var(--good); border-color: var(--good); }
+  .chunks i.fail { background: var(--bad); border-color: var(--bad); }
+  .chunks i.go { background: var(--accent-soft); border-color: var(--accent); }
+  .player { background: #111; color: #eee; border-radius: 10px; padding: 12px; font-family: var(--mono); font-size: 13px; }
+  .player .scr { height: 110px; border-radius: 6px; display: grid; place-items: center; font-size: 22px; transition: filter .4s; background: linear-gradient(135deg, #4f46e5, #10b981); }
+  .player .bufbar { height: 8px; background: #333; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .player .bufbar i { display: block; height: 100%; background: #10b981; transition: width .2s; }
+  .dag { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+  .dag div { background: var(--surface-2); border-radius: 8px; padding: 8px; font-size: 12.5px; position: relative; overflow: hidden; }
+  .dag div i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); width: 0; }
+  .dag div.ok i { background: var(--good); }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 14</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 14</span>
+      <h1>Design YouTube</h1>
+      <p>A video platform looks like “upload a file, press play”. In practice every upload is converted into many formats and sizes, stored, pushed to a content delivery network, and streamed in small chunks that adapt to each viewer's connection. Bandwidth, not servers, ends up as the biggest bill.</p>
+      <div class="row"><span class="tag">⏱ ~60 min</span><span class="tag">7 lessons</span><span class="tag">6 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Scope and cost">
+      <h2><span class="n">01</span>What we're building, and what it costs</h2>
+<div class="two">
+        <div class="pane"><h4>Agreed scope</h4><ul><li>Upload videos quickly and watch them smoothly</li><li>Change quality to suit the connection</li><li>Mobile, web and smart TV clients</li><li>5 million daily active users, 5 videos watched each per day</li><li>10% upload one video per day, average 300 MB</li><li>Max video size 1 GB; low infrastructure cost matters</li><li>Use existing cloud storage and a CDN</li></ul></div>
+        <div class="pane"><h4>Big picture</h4><p>Three parts: <b>clients</b>, a <b>CDN</b> that stores and streams the video files, and <b>API servers</b> for everything else (feeds, recommendations, upload URLs, metadata, sign-up).</p></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Storage and CDN bill</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Daily active users (millions) <b id="ecUV"></b><input type="range" id="ecU" min="1" max="50" value="5"></label>
+            <label>Videos watched per user per day <b id="ecWV"></b><input type="range" id="ecW" min="1" max="20" value="5"></label>
+            <label>Share who upload each day <b id="ecPV"></b><input type="range" id="ecP" min="1" max="30" value="10"></label>
+            <label>Average video size (MB) <b id="ecSV"></b><input type="range" id="ecS" min="50" max="1000" step="50" value="300"></label>
+            <label>CDN price per GB ($) <b id="ecCV"></b><input type="range" id="ecC" min="0.005" max="0.08" step="0.005" value="0.02"></label>
+          </div>
+          <div class="work" id="ecWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 7</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="The upload flow">
+      <h2><span class="n">02</span>From the user's file to the CDN</h2>
+<p>Uploading runs two things in parallel: the video file itself, and its metadata (title, description, size, owner).</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Follow an upload</div>
+        <div class="lab-body">
+          <div class="pipe" id="upPipe"></div>
+          <div class="step-note" id="upNote"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="upPrev">← Back</button><button class="btn primary" id="upNext">Next step →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 7</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Faster, safer uploads">
+      <h2><span class="n">03</span>Pre-signed URLs and chunked, resumable uploads</h2>
+<ul>
+        <li><b>Pre-signed upload URL.</b> The client asks our API for a time-limited, signed URL and uploads straight to cloud storage. Our servers never relay gigabytes, and only authorised users can write.</li>
+        <li><b>Split into chunks.</b> The client cuts the file into chunks (say, 10 of them) and uploads several in parallel. If one fails, only that chunk is retried, and a broken connection can resume where it left off.</li>
+        <li><b>Upload centres.</b> Put upload endpoints near users (CDN edge locations work well) so the first hop is short.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Upload a 1 GB video on a shaky connection</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl"><input type="checkbox" id="chOn" checked> Chunked + resumable</label><label class="ctl">Connection drop chance <input type="range" id="chF" min="0" max="40" value="15"> <b id="chFV"></b></label><button class="btn primary" id="chRun">▶ Upload</button></div>
+          <div class="chunks" id="chBox"></div>
+          <div class="kpis"><div class="kpi"><b id="chSent">0</b><span>MB sent in total</span></div><div class="kpi"><b id="chTime">0</b><span>simulated time</span></div></div>
+          <div class="step-note" id="chNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 7</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Watching">
+      <h2><span class="n">04</span>Streaming and adaptive bitrate</h2>
+<p>Viewers don't download the whole file before watching. The video is <b>streamed</b> from the nearest CDN edge in small segments of a few seconds each, using a protocol such as MPEG-DASH, Apple HLS, Microsoft Smooth Streaming or Adobe HDS. Each segment exists at several quality levels; the player measures your bandwidth and picks the best one that won't stall. This is <b>adaptive bitrate streaming</b>.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · An adaptive player</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Your bandwidth <input type="range" id="abB" min="0.3" max="25" step="0.1" value="6"> <b id="abBV"></b></label><label class="ctl"><input type="checkbox" id="abAuto" checked> Adaptive</label><button class="btn" id="abDip">Walk into a tunnel</button></div>
+          <div class="player" style="margin-top:10px"><div class="scr" id="abScr">▶</div><div class="bufbar"><i id="abBuf"></i></div><div style="margin-top:6px" id="abStat"></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 7</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Transcoding">
+      <h2><span class="n">05</span>Why encode, and the task graph</h2>
+<p>Raw camera video is huge, and devices support different formats. <b>Transcoding</b> (encoding) converts each upload into several formats and bitrates. A file format has two parts: a <b>container</b> (.mp4, .webm, .mov) that holds the streams and metadata, and <b>codecs</b> (H.264, VP9, HEVC, AV1) that compress them.</p>
+      <p>Different creators want different processing (thumbnails, watermarks, high-quality options), so the work is expressed as a <b>directed acyclic graph</b> (DAG) of tasks. The split stream's video, audio and metadata are processed by tasks that can run in parallel wherever they don't depend on each other.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Run the transcoding DAG</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="dgSeq">One task at a time</button><button class="btn" id="dgPar">Parallel where possible</button><label class="ctl"><input type="checkbox" id="dgWm"> Add watermark</label><button class="btn primary" id="dgRun">▶ Transcode</button></div>
+          <div class="dag" id="dgBox"></div>
+          <div class="step-note" id="dgNote">Run both modes and compare total time.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 7</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s6" data-title="Inside the transcoder">
+      <h2><span class="n">06</span>The components that run the DAG</h2>
+<table class="cmp">
+        <tr><th>Component</th><th>Job</th></tr>
+        <tr><td>Preprocessor</td><td>Splits video into small groups of pictures (GOPs) so pieces can be processed independently; builds the DAG from the creator's config; caches segments for retries</td></tr>
+        <tr><td>DAG scheduler</td><td>Splits the graph into stages of tasks and puts them in the resource manager's task queue</td></tr>
+        <tr><td>Resource manager</td><td>Uses a task queue, a worker queue and a running queue to match the highest-priority task with the best free worker</td></tr>
+        <tr><td>Task workers</td><td>Run the actual tasks (encode, thumbnail, watermark…)</td></tr>
+        <tr><td>Temporary storage</td><td>Metadata in memory, video/audio in blob storage, freed when done</td></tr>
+        <tr><td>Encoded video</td><td>The final output, e.g. <code>funny_720p.mp4</code></td></tr>
+      </table>
+      <p><b>Speed and safety.</b> Message queues between stages let each step work at its own pace. Pre-signed URLs protect uploads; DRM (Widevine, FairPlay, PlayReady), AES encryption and visible watermarks protect copyrighted content.</p>
+      <p><b>Errors.</b> Recoverable ones (a transcoding task failed) are retried a few times. Unrecoverable ones (a corrupt file) stop the job and return an error. Each component also has its own fallback: replicas for databases, retries on another worker, and new servers behind a load balancer.</p>
+      <div class="section-foot"><span class="readout">Lesson 6 of 7</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s7" data-title="Cutting cost">
+      <h2><span class="n">07</span>The long tail and the CDN bill</h2>
+<p>Video popularity follows a long tail: a few videos get most views, while millions get a handful each. Serving everything from a CDN wastes money on videos nobody watches. Ideas:</p>
+      <ul>
+        <li>Serve only <b>popular</b> videos from the CDN; serve the rest from our own high-capacity video servers.</li>
+        <li>Encode <b>less popular</b> videos into fewer versions, or encode short videos on demand.</li>
+        <li>Keep regionally popular videos out of other regions' CDNs.</li>
+        <li>At large scale, build your own CDN or partner with internet providers.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Where should each video live?</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Share of videos on the CDN <b id="ltPV"></b><input type="range" id="ltP" min="0" max="100" value="100"></label>
+            <label>Own servers cost vs CDN <b id="ltRV"></b><input type="range" id="ltR" min="20" max="100" value="45"></label>
+          </div>
+          <svg id="ltSvg" viewBox="0 0 700 180" style="margin-top:8px"></svg>
+          <div class="work" id="ltWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 7</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Topic</th><th>Key idea</th></tr>
+        <tr><td>Main parts</td><td>Clients, CDN for video, API servers for everything else</td></tr>
+        <tr><td>Upload</td><td>Original storage → transcoding → transcoded storage → CDN; completion queue updates metadata</td></tr>
+        <tr><td>Upload speed</td><td>Pre-signed URLs, parallel chunks, resumable, upload centres</td></tr>
+        <tr><td>Watching</td><td>Stream segments from CDN; adaptive bitrate (DASH/HLS)</td></tr>
+        <tr><td>Transcoding</td><td>Container + codec; work as a DAG of parallel tasks</td></tr>
+        <tr><td>Transcoder parts</td><td>Preprocessor, DAG scheduler, resource manager, workers, temp storage</td></tr>
+        <tr><td>Protection</td><td>DRM, AES encryption, watermarks</td></tr>
+        <tr><td>Cost</td><td>CDN only for popular videos; fewer encodings for the long tail</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+youtube+video+streaming+system+design">Design YouTube / video streaming</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=adaptive+bitrate+streaming+hls+dash+explained">How adaptive bitrate streaming works</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API">MDN: Media Source Extensions</a></li>
+          <li><a target="_blank" rel="noopener" href="https://developer.apple.com/streaming/">Apple: HTTP Live Streaming</a></li>
+          <li><a target="_blank" rel="noopener" href="https://netflixtechblog.com/per-title-encode-optimization-7e99442b62a2">Netflix: per-title encode optimization</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-13.html"><span class="num">← PREVIOUS</span><h3>Ch. 13 · Search autocomplete</h3></a>
+        <div class="card locked" style="text-align:right"><span class="num">NEXT</span><h3>Ch. 15 · Design Google Drive</h3><p>Coming soon</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-14.js?v=1"></script>
+</body>
+</html>

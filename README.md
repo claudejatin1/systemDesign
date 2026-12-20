@@ -17,6 +17,8 @@ Open `index.html` in a browser. No build step, no dependencies. Progress and qui
 - `chapter-10.html` – Design a notification system (7 lessons, 6 labs, flashcards, quiz)
 - `chapter-11.html` – Design a news feed system (6 lessons, 6 labs, flashcards, quiz)
 - `chapter-12.html` – Design a chat system (7 lessons, 7 labs, flashcards, quiz)
+- `chapter-13.html` – Design a search autocomplete system (6 lessons, 6 labs, flashcards, quiz)
+- `chapter-14.html` – Design YouTube (7 lessons, 6 labs, flashcards, quiz)
 - `assets/` – shared styles and scripts
 
 ## Mobile & offline (PWA)

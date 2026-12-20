@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter 13 · Design a search autocomplete system · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .sugg { border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; overflow: hidden; max-width: 460px; }
+  .sugg div { padding: 7px 12px; font-size: 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; }
+  .sugg div:first-child { border-top: 0; }
+  .sugg div b { font-weight: 700; }
+  .sugg div span { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .trie svg text { font-family: var(--mono); }
+  .trie .tn circle { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+  .trie .tn.path circle { stroke: var(--accent); stroke-width: 2.5; fill: var(--accent-soft); }
+  .trie .tn.word circle { stroke: var(--good); }
+  .trie .tn text { fill: var(--text); font-size: 12px; text-anchor: middle; dominant-baseline: central; }
+  .trie .tl { stroke: var(--border); stroke-width: 1.3; }
+  .trie .tl.path { stroke: var(--accent); stroke-width: 2.2; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 13</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 13</span>
+      <h1>Design a search autocomplete system</h1>
+      <p>Type “how to” into a search box and suggestions appear before you finish the word. That is typeahead, or autocomplete: return the few most popular queries starting with what you've typed, within a blink, on every keystroke, for millions of people. The heart of it is a tree of letters with the answers precomputed.</p>
+      <div class="row"><span class="tag">⏱ ~50 min</span><span class="tag">6 lessons</span><span class="tag">6 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Scope and scale">
+      <h2><span class="n">01</span>Requirements and a quick estimate</h2>
+<div class="two">
+        <div class="pane"><h4>Agreed scope</h4><ul><li>Match only at the <b>start</b> of a query (prefix)</li><li>Return the <b>top 5</b> suggestions, ranked by how often they were searched</li><li>English lowercase letters only, no spell-check</li><li>Results within ~100 ms, or typing feels laggy</li><li>10 million daily active users</li></ul></div>
+        <div class="pane"><h4>Why it's heavy</h4><p>Every keystroke is a request. Typing “dinner” sends six: <code>d</code>, <code>di</code>, <code>din</code>, <code>dinn</code>, <code>dinne</code>, <code>dinner</code>.</p></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Requests per second</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Daily active users (millions) <b id="esUV"></b><input type="range" id="esU" min="1" max="100" value="10"></label>
+            <label>Searches per user per day <b id="esSV"></b><input type="range" id="esS" min="1" max="30" value="10"></label>
+            <label>Characters per query <b id="esCV"></b><input type="range" id="esC" min="5" max="40" value="20"></label>
+            <label>New queries that are brand new <b id="esNV"></b><input type="range" id="esN" min="5" max="50" value="20"></label>
+          </div>
+          <div class="work" id="esWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 6</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="A first version">
+      <h2><span class="n">02</span>Count queries, then ask the database</h2>
+<p>The simplest design has two parts. A <b>data gathering</b> part counts how often each query was searched, in a frequency table. A <b>query</b> part answers a prefix with SQL like <code>WHERE query LIKE 'pre%' ORDER BY frequency DESC LIMIT 5</code>.</p>
+      <p>That's fine with a few thousand rows. With billions, every keystroke means scanning and sorting a huge range, so the database becomes the bottleneck.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Prefix query on a frequency table</div>
+        <div class="lab-body">
+          <input class="txt" id="sqIn" placeholder="type a prefix, e.g. tw" value="t" autocomplete="off" style="width:100%;max-width:460px">
+          <div class="sugg" id="sqOut"></div>
+          <div class="kpis"><div class="kpi"><b id="sqScan">0</b><span>rows examined</span></div><div class="kpi"><b id="sqMatch">0</b><span>rows matching</span></div><div class="kpi"><b id="sqMs">0</b><span>estimated time at 1 B rows</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 6</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="The trie">
+      <h2><span class="n">03</span>A tree of letters</h2>
+<p>A <b>trie</b> (prefix tree, from re<i>trie</i>val) stores strings character by character. The root is empty, each node adds one letter, and a node can have up to 26 children. To find all queries starting with a prefix, walk down one node per letter, then explore everything below.</p>
+      <p>Without help, finding the top 5 costs: <b>O(p)</b> to reach the prefix node, plus <b>O(c)</b> to visit its whole subtree, plus <b>O(c log c)</b> to sort the children by frequency, where <i>p</i> is prefix length and <i>c</i> is the number of nodes below. For short prefixes like “a”, <i>c</i> is huge.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Build and search a trie</div>
+        <div class="lab-body">
+          <div class="row"><input class="txt" id="trAdd" value="tree" style="width:120px"><button class="btn" id="trAddBtn">Add query</button><input class="txt" id="trQ" value="tr" placeholder="prefix" style="width:120px"><span class="readout" id="trInfo"></span></div>
+          <div class="trie" style="overflow-x:auto"><svg id="trSvg" viewBox="0 0 760 300"></svg></div>
+          <div class="sugg" id="trOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 6</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Making the trie fast">
+      <h2><span class="n">04</span>Cap the prefix, cache the answers</h2>
+<p>Two tricks turn the trie into a constant-time lookup:</p>
+      <ol>
+        <li><b>Limit prefix length.</b> People rarely type long queries into a search box, so cap it at, say, 50 characters. Finding the prefix node becomes O(1).</li>
+        <li><b>Cache the top-k at every node.</b> Each node stores its 5 most popular completions. Answering is just reading that list: O(1). The price is more memory, which is worth it when speed matters this much.</li>
+      </ol>
+      <div class="lab">
+        <div class="lab-head">Lab · Work done per keystroke</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl"><input type="checkbox" id="tkCache"> Cache top 5 at each node</label><input class="txt" id="tkIn" value="b" style="width:140px"></div>
+          <div class="kpis"><div class="kpi"><b id="tkSteps">0</b><span>nodes visited</span></div><div class="kpi"><b id="tkSort">0</b><span>items sorted</span></div><div class="kpi"><b id="tkMem">0</b><span>extra memory per node</span></div></div>
+          <div class="step-note" id="tkNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 6</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Gathering data">
+      <h2><span class="n">05</span>From search logs to a fresh trie</h2>
+<p>Rebuilding the trie on every search would be far too slow, and top suggestions don't change by the second for most products. Instead:</p>
+      <ol>
+        <li><b>Analytics logs</b> record every query with a timestamp (append-only, not indexed).</li>
+        <li><b>Aggregators</b> roll logs up into counts per query per week. Real-time products like Twitter need shorter windows; most don't.</li>
+        <li><b>Workers</b> rebuild the trie from the aggregated data on a schedule, e.g. weekly.</li>
+        <li>The trie is saved to a <b>trie DB</b> (a document store with serialized snapshots, or a key-value store mapping each prefix to its node data) and loaded into a <b>trie cache</b> in memory for fast reads.</li>
+      </ol>
+      <p>On the query side: the browser sends AJAX requests so the page doesn't reload, caches results for a while (an autocomplete response can safely live an hour), and the service may <b>sample</b> logs, keeping only 1 in N requests, to save processing.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · A week of searches</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn primary" id="wkRun">Simulate the week</button><label class="ctl">Log sampling: keep 1 in <input type="range" id="wkS" min="1" max="50" value="1"> <b id="wkSV"></b></label></div>
+          <div class="work" id="wkWork">Press the button to aggregate a week of logs.</div>
+          <div class="sugg" id="wkOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 6</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s6" data-title="Filtering and scaling">
+      <h2><span class="n">06</span>Bad suggestions and an uneven alphabet</h2>
+<p><b>Filter layer.</b> Some popular queries should never be suggested: hateful, violent, sexually explicit or dangerous ones. A filter between the query service and the trie cache removes them instantly; they're also deleted from the trie DB so the next rebuild doesn't bring them back.</p>
+      <p><b>Sharding.</b> When the trie doesn't fit on one server, split it. Splitting by first letter (a–m, n–z, or 26 shards) is simple, but English letters are wildly uneven: far more words start with <i>s</i> than with <i>x</i>. A smarter approach uses historical query volume and a <b>shard map manager</b> that records which prefixes live where, so busy letters get their own shard and rare ones share.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Shard the trie</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="shNaive">Even letter ranges</button><button class="btn" id="shSmart">Balanced by traffic</button><label class="ctl">Shards <input type="range" id="shN" min="2" max="8" value="4"> <b id="shNV"></b></label></div>
+          <div id="shBars" style="margin-top:10px"></div>
+          <div class="step-note" id="shNote"></div>
+        </div>
+      </div>
+      <p><b>Wrap-up.</b> Further topics: other languages (store Unicode characters in nodes), country-specific tries on regional CDNs, and trending queries that need near-real-time updates via streaming systems and weighting recent searches more.</p>
+      <div class="section-foot"><span class="readout">Lesson 6 of 6</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Topic</th><th>Key idea</th></tr>
+        <tr><td>Requests</td><td>One per keystroke; QPS = users × searches × characters ÷ 86,400</td></tr>
+        <tr><td>Naive design</td><td>Frequency table + LIKE query: too slow at scale</td></tr>
+        <tr><td>Trie</td><td>One node per character; prefix search walks down the tree</td></tr>
+        <tr><td>Speed-ups</td><td>Cap prefix length, cache top-k at every node: O(1) lookups</td></tr>
+        <tr><td>Data gathering</td><td>Logs → aggregators → weekly trie rebuild → trie DB → trie cache</td></tr>
+        <tr><td>Client tricks</td><td>AJAX, browser caching, log sampling</td></tr>
+        <tr><td>Bad suggestions</td><td>Filter layer + delete from trie DB</td></tr>
+        <tr><td>Scale</td><td>Shard by prefix using traffic history and a shard map manager</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+typeahead+autocomplete+system+design">Design search autocomplete / typeahead</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=trie+data+structure+explained">Trie data structure explained</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Trie">Trie (Wikipedia)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control">MDN: Cache-Control header</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/current/search-suggesters.html#completion-suggester">Elasticsearch completion suggester</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-12.html"><span class="num">← PREVIOUS</span><h3>Ch. 12 · Chat system</h3></a>
+        <a class="card" href="chapter-14.html" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 14 · Design YouTube</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-13.js?v=1"></script>
+</body>
+</html>
