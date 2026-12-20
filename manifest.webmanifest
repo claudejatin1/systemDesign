@@ -19,6 +19,7 @@
   "shortcuts": [
     { "name": "Chapter 1 · Scaling", "url": "./chapter-1.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Chapter 4 · Rate limiter", "url": "./chapter-4.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Chapter 8 · URL shortener", "url": "./chapter-8.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Chapter 6 · Key-value store", "url": "./chapter-6.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

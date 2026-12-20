@@ -270,6 +270,7 @@ body.offline .offline-pill { display: inline-block; }
 }
 @media (max-width: 600px) {
   body { font-size: 15.5px; }
+  p code, li code, td code { word-break: break-all; }
   .topbar { padding: 8px 10px; gap: 8px; padding-top: max(8px, env(safe-area-inset-top)); }
   .brand { font-size: 0; gap: 0; }
   .brand .logo { width: 30px; height: 30px; }

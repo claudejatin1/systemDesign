@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter 7 · Design a unique ID generator · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .bits { display: flex; flex-wrap: wrap; gap: 2px; margin: 10px 0; }
+  .bit { width: 13px; height: 22px; border-radius: 3px; font-family: var(--mono); font-size: 10px; display: grid; place-items: center; color: #fff; }
+  .seg-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+  .seg-legend span { padding: 3px 8px; border-radius: 6px; color: #fff; }
+  .idlist { font-family: var(--mono); font-size: 13px; background: var(--surface-2); border-radius: 10px; padding: 10px; max-height: 220px; overflow: auto; }
+  .idlist div { padding: 2px 0; animation: fadeIn .3s ease both; }
+  .idlist .dup { color: var(--bad); font-weight: 700; }
+  .mm { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .slide { display: grid; grid-template-columns: 150px 1fr 60px; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0; }
+  @media (max-width: 600px) { .bit { width: 8px; height: 18px; font-size: 0; } .slide { grid-template-columns: 110px 1fr 50px; } }
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 7</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 07</span>
+      <h1>Design a unique ID generator in distributed systems</h1>
+      <p>On one database, <code>AUTO_INCREMENT</code> hands out 1, 2, 3… and you never think about it. Spread across many servers and data centers, that simple counter becomes a bottleneck and a single point of failure. This chapter compares four ways to mint unique IDs at scale and builds the winner bit by bit.</p>
+      <div class="row"><span class="tag">⏱ ~45 min</span><span class="tag">7 lessons</span><span class="tag">7 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Requirements">
+      <h2><span class="n">01</span>Step 1 · Pin down the requirements</h2>
+      <p>The clarifying questions shape the answer more than usual here. Suppose we settle on:</p>
+      <div class="two">
+        <div class="pane"><h4>Functional</h4><ul><li>IDs are <b>unique</b></li><li><b>Numeric only</b></li><li>Fit in <b>64 bits</b></li><li><b>Sortable by time</b>: an ID created later is larger (roughly)</li></ul></div>
+        <div class="pane"><h4>Scale</h4><ul><li>At least <b>10,000 IDs per second</b></li><li>Works across multiple data centers</li><li>Highly available: if it's down, nothing can be created</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Why a single auto-increment breaks</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Requests/sec <input type="range" id="aiR" min="1000" max="40000" step="1000" value="5000"> <b id="aiRV"></b></label><button class="btn danger" id="aiKill">💥 Crash the DB</button></div>
+          <div class="kpis"><div class="kpi"><b id="aiOk">–</b><span>IDs served/sec</span></div><div class="kpi"><b id="aiFail">–</b><span>requests failing</span></div></div>
+          <div class="step-note" id="aiNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 7</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s2" data-title="Multi-master replication">
+      <h2><span class="n">02</span>Option 1 · Multi-master auto-increment</h2>
+      <p>Run <b>k</b> database servers and let each one count in steps of k, starting from a different offset. With k = 3, server 1 issues 1, 4, 7…; server 2 issues 2, 5, 8…; server 3 issues 3, 6, 9…. No overlap, and throughput grows with k.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Step by k</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Servers (k) <input type="range" id="mmK" min="2" max="5" value="3"> <b id="mmKV"></b></label><button class="btn primary" id="mmGen">Generate 12 IDs (random servers)</button><button class="btn" id="mmAdd">＋ Add a server live</button></div>
+          <div class="mm" id="mmBox" style="margin-top:10px"></div>
+          <div class="step-note" id="mmNote">Generate some IDs, then look at the order they were created in.</div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="pane"><h4>👍</h4><ul><li>Simple, uses databases you already have</li><li>Scales roughly with the number of servers</li></ul></div>
+        <div class="pane"><h4>👎</h4><ul><li>Hard across multiple data centers</li><li>IDs don't increase with time across servers</li><li>Adding or removing a server changes k for everyone</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 7</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s3" data-title="UUID">
+      <h2><span class="n">03</span>Option 2 · UUID</h2>
+      <p>A UUID is a 128-bit identifier designed to be unique without any coordination. Version 4 UUIDs are basically 122 random bits. Every web server can create its own IDs locally, with no shared state.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Generate UUIDs and estimate collision risk</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn primary" id="uuGen">Generate 5 UUIDs</button></div>
+          <div class="idlist" id="uuList" style="margin-top:8px"></div>
+          <div class="row" style="margin-top:10px"><label class="ctl">IDs per second <input type="range" id="uuRate" min="3" max="9" step="1" value="6"> <b id="uuRateV"></b></label><label class="ctl">for <input type="range" id="uuYears" min="1" max="200" value="100"> <b id="uuYearsV"></b></label></div>
+          <div class="step-note" id="uuRisk"></div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="pane"><h4>👍</h4><ul><li>Trivial to generate, no coordination</li><li>Scales perfectly: each server is independent</li></ul></div>
+        <div class="pane"><h4>👎</h4><ul><li>128 bits, but we need 64</li><li>Not ordered by time (v4)</li><li>Contains letters (hex); we need numbers only</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 7</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s4" data-title="Ticket server">
+      <h2><span class="n">04</span>Option 3 · Ticket server</h2>
+      <p>One dedicated database (the "ticket server") owns a single auto-increment counter; every web server asks it for the next number. Flickr popularized this setup.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Everyone asks one counter</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn primary" id="tkGo">▶ Web servers request IDs</button><button class="btn danger" id="tkKill">💥 Ticket server down</button><label class="ctl"><input type="checkbox" id="tkTwo"> Run two ticket servers (odd / even)</label></div>
+          <svg id="tkSvg" viewBox="0 0 700 200" style="margin-top:8px"></svg>
+          <div class="step-note" id="tkNote">Press play.</div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="pane"><h4>👍</h4><ul><li>Numeric, increasing IDs</li><li>Easy; fine for small and medium apps</li></ul></div>
+        <div class="pane"><h4>👎</h4><ul><li>Single point of failure</li><li>Adding more ticket servers brings back sync problems (and loses strict ordering)</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 7</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s5" data-title="Snowflake layout">
+      <h2><span class="n">05</span>Option 4 · The Snowflake approach (our pick)</h2>
+      <p>Twitter's "Snowflake" generator uses <b>divide and conquer</b>: instead of generating a whole ID in one place, split the 64 bits into sections, each guaranteed unique by a different part of the system.</p>
+      <div class="seg-legend"><span style="background:#64748b">sign · 1</span><span style="background:#6366f1">timestamp · 41</span><span style="background:#10a36b">datacenter · 5</span><span style="background:#c98a07">machine · 5</span><span style="background:#d9443b">sequence · 12</span></div>
+      <ul>
+        <li><b>Sign (1 bit)</b>: always 0; reserved (for example to tell signed and unsigned apart).</li>
+        <li><b>Timestamp (41 bits)</b>: milliseconds since a chosen <i>custom epoch</i>. This makes IDs sortable by time.</li>
+        <li><b>Datacenter ID (5 bits)</b>: 2<sup>5</sup> = 32 data centers. <b>Machine ID (5 bits)</b>: 32 machines per data center. Both are assigned at startup.</li>
+        <li><b>Sequence (12 bits)</b>: a counter that increments for each ID created in the same millisecond on the same machine, and resets to 0 every millisecond.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Live Snowflake generator</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Datacenter <input type="range" id="sfD" min="0" max="31" value="3"> <b id="sfDV"></b></label><label class="ctl">Machine <input type="range" id="sfM" min="0" max="31" value="17"> <b id="sfMV"></b></label></div>
+          <div class="row" style="margin-top:6px"><button class="btn primary" id="sfOne">Generate 1</button><button class="btn" id="sfBurst">Generate 6 in the same instant</button></div>
+          <div class="bits" id="sfBits"></div>
+          <div class="work" id="sfOut" style="font-family:var(--mono);font-size:13px;background:var(--surface-2);border-radius:10px;padding:10px"></div>
+          <div class="idlist" id="sfList" style="margin-top:8px"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 7</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s6" data-title="Timestamp and sequence maths">
+      <h2><span class="n">06</span>Deep dive · Timestamp and sequence</h2>
+      <p>41 bits of milliseconds can count up to 2<sup>41</sup> − 1 ≈ 2.2 trillion ms, which is about <b>69.7 years</b>. Counting from 1970 would burn 55 of those years already, so we subtract a <b>custom epoch</b> (Twitter's is 1288834974657, i.e. 4 Nov 2010). After ~70 years you'd need a new epoch or a migration.</p>
+      <p>12 sequence bits give 4,096 IDs per millisecond per machine, which is over 4 million per second. If a machine somehow needs more within one millisecond, it waits for the next millisecond.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Decode any Snowflake ID</div>
+        <div class="lab-body">
+          <div class="row"><input id="dcIn" placeholder="paste an ID from the generator" style="font:inherit;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);flex:1;min-width:200px"><button class="btn primary" id="dcGo">Decode</button></div>
+          <div class="step-note" id="dcOut">Generate an ID above, it's pasted here automatically.</div>
+        </div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · When does our epoch run out?</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Custom epoch year <input type="range" id="epY" min="1970" max="2030" value="2024"> <b id="epYV"></b></label></div>
+          <div class="step-note" id="epOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 7</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s7" data-title="Tuning and wrap-up">
+      <h2><span class="n">07</span>Wrap up · Tuning the bits and other concerns</h2>
+      <ul>
+        <li><b>Clock synchronization.</b> We assumed every machine's clock agrees. Across cores and machines it may not; Network Time Protocol (NTP) is the usual fix. A clock that jumps backwards is dangerous: refuse to generate IDs until it catches up.</li>
+        <li><b>Section length tuning.</b> A low-traffic, long-lived system might take bits from the sequence and give them to the timestamp.</li>
+        <li><b>High availability.</b> The generator is on every write path, so run it redundantly.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Re-balance the 63 usable bits</div>
+        <div class="lab-body">
+          <div class="slide"><span>Timestamp bits</span><input type="range" id="tbT" min="35" max="45" value="41"><b id="tbTV"></b></div>
+          <div class="slide"><span>Datacenter bits</span><input type="range" id="tbD" min="1" max="8" value="5"><b id="tbDV"></b></div>
+          <div class="slide"><span>Machine bits</span><input type="range" id="tbM" min="1" max="10" value="5"><b id="tbMV"></b></div>
+          <div class="bits" id="tbBits"></div>
+          <div class="kpis"><div class="kpi"><b id="tbSeq">–</b><span>sequence bits left</span></div><div class="kpi"><b id="tbLife">–</b><span>lifespan</span></div><div class="kpi"><b id="tbNodes">–</b><span>total machines</span></div><div class="kpi"><b id="tbRate">–</b><span>max IDs/ms per machine</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 7</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+      <table class="cmp">
+        <tr><th>Approach</th><th>64-bit numeric</th><th>Time-ordered</th><th>Coordination</th><th>Main weakness</th></tr>
+        <tr><td>Multi-master (step k)</td><td>✅</td><td>❌ across servers</td><td>Config of k</td><td>Changing k, multi-DC</td></tr>
+        <tr><td>UUID</td><td>❌ 128-bit hex</td><td>❌ (v4)</td><td>None</td><td>Size, not numeric</td></tr>
+        <tr><td>Ticket server</td><td>✅</td><td>✅</td><td>Central DB</td><td>Single point of failure</td></tr>
+        <tr><td><b>Snowflake</b></td><td>✅</td><td>✅ (to the ms)</td><td>Assign DC/machine IDs once</td><td>Clock sync</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+unique+id+generator+distributed+system">Unique ID generator design</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=twitter+snowflake+id+explained">Snowflake IDs explained</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://blog.x.com/engineering/en_us/a/2010/announcing-snowflake">Announcing Snowflake (Twitter engineering, 2010)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://code.flickr.net/2010/02/08/ticket-servers-distributed-unique-primary-keys-on-the-cheap/">Flickr: ticket servers</a></li>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Universally_unique_identifier">UUID (Wikipedia)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Network_Time_Protocol">Network Time Protocol (Wikipedia)</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-6.html"><span class="num">← PREVIOUS</span><h3>Ch. 6 · Key-value store</h3></a>
+        <a class="card" href="chapter-8.html" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 8 · Design a URL shortener</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-7.js?v=1"></script>
+</body>
+</html>

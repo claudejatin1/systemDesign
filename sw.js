@@ -1,11 +1,11 @@
 // Service worker: precache the whole app so it works offline, then keep it fresh.
 // Bump VERSION whenever any file changes so clients pick up the new cache.
-const VERSION = "sd-studio-v4";
+const VERSION = "sd-studio-v6";
 const ASSETS = [
   "./", "./index.html",
   "./chapter-1.html", "./chapter-2.html", "./chapter-3.html", "./chapter-4.html", "./chapter-5.html", "./chapter-6.html",
   "./assets/styles.css", "./assets/app.js", "./assets/ring.js",
-  "./assets/chapter-1.js", "./assets/chapter-2.js", "./assets/chapter-3.js", "./assets/chapter-4.js", "./assets/chapter-5.js", "./assets/chapter-6.js",
+  "./assets/chapter-1.js", "./assets/chapter-2.js", "./assets/chapter-3.js", "./assets/chapter-4.js", "./assets/chapter-5.js", "./assets/chapter-6.js", "./assets/chapter-7.js", "./assets/chapter-8.js",
   "./assets/favicon.svg", "./assets/icons/icon-192.png", "./assets/icons/icon-512.png", "./assets/icons/maskable-512.png", "./assets/icons/apple-touch-180.png",
   "./manifest.webmanifest"
 ];

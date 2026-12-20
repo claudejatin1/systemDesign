@@ -11,6 +11,8 @@ Open `index.html` in a browser. No build step, no dependencies. Progress and qui
 - `chapter-4.html` – Design a rate limiter (10 lessons, 9 labs, flashcards, quiz)
 - `chapter-5.html` – Design consistent hashing (7 lessons, 6 labs, flashcards, quiz)
 - `chapter-6.html` – Design a key-value store (10 lessons, 9 labs, flashcards, quiz)
+- `chapter-7.html` – Design a unique ID generator (7 lessons, 7 labs, flashcards, quiz)
+- `chapter-8.html` – Design a URL shortener (8 lessons, 8 labs, flashcards, quiz)
 - `assets/` – shared styles and scripts
 
 ## Mobile & offline (PWA)

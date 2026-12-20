@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter 8 · Design a URL shortener · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .resp { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; word-break: break-all; }
+  .resp .s2 { color: var(--good); font-weight: 700; } .resp .s3 { color: var(--accent); font-weight: 700; } .resp .s4 { color: var(--bad); font-weight: 700; }
+  .b62 { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .b62 .digit { border: 1.5px solid var(--accent); border-radius: 10px; padding: 6px 10px; text-align: center; font-family: var(--mono); background: var(--accent-soft); animation: pop .3s ease; }
+  .b62 .digit b { display: block; font-size: 22px; }
+  .b62 .digit small { color: var(--muted); font-size: 11px; }
+  .alpha { font-family: var(--mono); font-size: 12px; word-break: break-all; color: var(--muted); }
+  table.db td, table.db th { font-family: var(--mono); font-size: 12.5px; }
+  table.db tr.new td { background: var(--good-soft); }
+  table.db tr.hit td { background: var(--accent-soft); }
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 8</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 08</span>
+      <h1>Design a URL shortener</h1>
+      <p>Turn <code>https://shop.example.com/catalog/outdoor/tents?color=green&amp;size=4p&amp;ref=newsletter-december</code> into <code>sho.rt/3fZk9Qa</code>, and send anyone who clicks it to the right place in milliseconds, billions of times. It's a classic interview question because it's small enough to finish yet touches estimation, APIs, hashing, ID generation and caching.</p>
+      <div class="row"><span class="tag">⏱ ~55 min</span><span class="tag">8 lessons</span><span class="tag">8 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Requirements and estimates">
+      <h2><span class="n">01</span>Step 1 · Requirements and quick estimates</h2>
+      <div class="two">
+        <div class="pane"><h4>Agreed scope</h4><ul><li><b>Shorten:</b> given a long URL, return a short one</li><li><b>Redirect:</b> visiting the short URL sends you to the long one</li><li>Short code uses only <code>0-9</code>, <code>a-z</code>, <code>A-Z</code>, as short as possible</li><li>Links can't be edited or deleted (keeps it simple)</li><li>Highly available, scalable, fault tolerant</li></ul></div>
+        <div class="pane"><h4>Typical clarifications</h4><ul><li>How many new links per day?</li><li>How many clicks per new link (read:write ratio)?</li><li>How long do we keep links?</li><li>Custom aliases? Expiry? Analytics? (Out of scope today.)</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Size the service</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>New links per day (millions) <b id="eNV"></b><input type="range" id="eN" min="1" max="500" value="50"></label>
+            <label>Reads per write <b id="eRV"></b><input type="range" id="eR" min="1" max="100" value="20"></label>
+            <label>Years to keep <b id="eYV"></b><input type="range" id="eY" min="1" max="20" value="5"></label>
+            <label>Average long URL (bytes) <b id="eBV"></b><input type="range" id="eB" min="40" max="500" value="120"></label>
+          </div>
+          <div class="work" id="eWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 8</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s2" data-title="API endpoints">
+      <h2><span class="n">02</span>Step 2 · The API</h2>
+      <p>Two REST endpoints cover everything:</p>
+<pre class="pane mono" style="overflow:auto">POST /api/v1/shorten
+  body:    { "longUrl": "https://…" }
+  returns: { "shortUrl": "https://sho.rt/3fZk9Qa" }
+
+GET /{shortCode}
+  returns: 301 or 302 redirect with  Location: &lt;longUrl&gt;</pre>
+      <div class="lab">
+        <div class="lab-head">Lab · Try the API (in-browser mock)</div>
+        <div class="lab-body">
+          <div class="row"><input class="txt" id="apiLong" style="flex:1;min-width:220px" value="https://docs.example.org/guides/getting-started/installation#linux"><button class="btn primary" id="apiShort">POST /api/v1/shorten</button></div>
+          <div class="row" style="margin-top:8px"><input class="txt" id="apiCode" placeholder="short code" style="width:160px"><button class="btn" id="apiGet">GET /{code}</button></div>
+          <div class="resp" id="apiResp" style="margin-top:10px">Shorten a URL to begin.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 8</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s3" data-title="301 vs 302 redirects">
+      <h2><span class="n">03</span>Redirect: 301 or 302?</h2>
+      <div class="two">
+        <div class="pane"><h4>301 Moved Permanently</h4>The browser <b>caches</b> the redirect. Later clicks go straight to the long URL without touching our servers. Less load, but we no longer see those clicks.</div>
+        <div class="pane"><h4>302 Found (temporary)</h4>Every click comes back to our service first. More load, but great for <b>analytics</b> (click counts, sources, locations).</div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Click the short link 5 times</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="rd301">Use 301</button><button class="btn" id="rd302">Use 302</button><button class="btn primary" id="rdClick">🖱 Click sho.rt/3fZk9Qa</button><button class="btn" id="rdReset">Clear browser cache</button></div>
+          <div class="kpis"><div class="kpi"><b id="rdSrv">0</b><span>requests reaching our servers</span></div><div class="kpi"><b id="rdClicks">0</b><span>clicks by the user</span></div></div>
+          <div class="log" id="rdLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 8</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s4" data-title="Data model and code length">
+      <h2><span class="n">04</span>Data model and short-code length</h2>
+      <p>A plain hash table in memory would work on day one but won't survive billions of rows or a restart. Store mappings in a database table:</p>
+      <table class="cmp db"><tr><th>id (PK)</th><th>shortCode</th><th>longUrl</th></tr><tr><td>BIGINT</td><td>VARCHAR(7), unique index</td><td>TEXT, index</td></tr></table>
+      <p>The code uses 62 possible characters (10 digits + 26 lowercase + 26 uppercase). With <i>n</i> characters there are 62<sup><i>n</i></sup> codes. Pick the smallest n that covers every link we'll ever create.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · How long must the code be?</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Links needed (billions) <input type="range" id="lnN" min="1" max="2000" value="100"> <b id="lnNV"></b></label></div>
+          <table class="cmp" id="lnTable"></table>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 8</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s5" data-title="Approach A: hash + collision">
+      <h2><span class="n">05</span>Approach A · Hash and resolve collisions</h2>
+      <p>Run the long URL through a hash function (CRC32, MD5, SHA-1…) and keep the first 7 characters. Short prefixes collide, so: if the code is already taken by a <i>different</i> URL, append a predefined string to the URL and hash again, until it's free.</p>
+      <p>Checking the database on every attempt is slow, so put a <b>Bloom filter</b> in front: it answers "definitely not used" instantly and only says "maybe" for codes that might exist.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Hash, truncate, collide (tiny 2-character codes so collisions happen fast)</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Code length <input type="range" id="hcL" min="2" max="7" value="2"> <b id="hcLV"></b></label><button class="btn primary" id="hcOne">Shorten a random URL</button><button class="btn" id="hcMany">Shorten 50</button><button class="btn" id="hcReset">Reset</button></div>
+          <div class="kpis"><div class="kpi"><b id="hcN">0</b><span>URLs stored</span></div><div class="kpi"><b id="hcCol">0</b><span>collisions resolved</span></div><div class="kpi"><b id="hcDb">0</b><span>DB lookups avoided by Bloom filter</span></div></div>
+          <div class="log" id="hcLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 8</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s6" data-title="Approach B: base 62">
+      <h2><span class="n">06</span>Approach B · Unique ID + base 62 conversion</h2>
+      <p>Instead of hashing, give each long URL a unique numeric ID (from a distributed ID generator, see Chapter 7) and write that number in <b>base 62</b>. Each digit is one of 62 characters: 0–9 map to <code>0-9</code>, 10–35 to <code>a-z</code>, 36–61 to <code>A-Z</code>.</p>
+      <p class="alpha">0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Convert any number to base 62, step by step</div>
+        <div class="lab-body">
+          <div class="row"><input class="txt" id="b62In" value="48271934" style="width:220px"><button class="btn primary" id="b62Go">Convert</button><button class="btn" id="b62Big">Use a Snowflake-size ID</button></div>
+          <div class="work" id="b62Steps"></div>
+          <div class="b62" id="b62Out"></div>
+          <div class="row"><input class="txt" id="b62Back" placeholder="decode a code, e.g. 3fZk9Qa" style="width:220px"><button class="btn" id="b62Dec">Decode</button><span class="readout" id="b62DecOut"></span></div>
+        </div>
+      </div>
+      <h3>Comparing the two approaches</h3>
+      <table class="cmp">
+        <tr><th>Hash + collision resolution</th><th>Base 62 of a unique ID</th></tr>
+        <tr><td>Fixed code length</td><td>Length grows with the ID</td></tr>
+        <tr><td>No ID generator needed</td><td>Needs a distributed unique ID generator</td></tr>
+        <tr><td>Collisions possible, must be resolved</td><td>No collisions: IDs are unique</td></tr>
+        <tr><td>Next code can't be guessed</td><td>If IDs increase by 1, the next code is guessable (a security consideration)</td></tr>
+      </table>
+      <div class="section-foot"><span class="readout">Lesson 6 of 8</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s7" data-title="Deep dive: shorten and redirect">
+      <h2><span class="n">07</span>Deep dive · The full shorten and redirect flows</h2>
+      <div class="two">
+        <div class="pane"><h4>Shorten (base 62 design)</h4><ol><li>Receive the long URL</li><li>Already in the DB? Return its existing code</li><li>Otherwise get a new unique ID</li><li>Convert ID to base 62</li><li>Save (id, shortCode, longUrl)</li></ol></div>
+        <div class="pane"><h4>Redirect (read-heavy!)</h4><ol><li>Load balancer → stateless web server</li><li>Look up shortCode in the <b>cache</b></li><li>Miss? Read the DB, then fill the cache</li><li>Respond with 301/302 and the long URL</li></ol></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · End-to-end (watch the cache warm up)</div>
+        <div class="lab-body">
+          <div class="row"><input class="txt" id="ffUrl" style="flex:1;min-width:220px" value="https://news.example.net/2026/12/winter-festival-schedule"><button class="btn primary" id="ffShort">Shorten</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="ffClick">🖱 Visit a random stored code</button><button class="btn" id="ffSpike">📈 50 visits (popular links)</button></div>
+          <div class="kpis"><div class="kpi"><b id="ffHit">0%</b><span>cache hit ratio</span></div><div class="kpi"><b id="ffLat">–</b><span>avg redirect latency</span></div></div>
+          <table class="cmp db" id="ffDb"></table>
+          <div class="log" id="ffLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 8</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s8" data-title="Wrap-up">
+      <h2><span class="n">08</span>Step 4 · Wrap-up talking points</h2>
+      <div class="two">
+        <div class="pane"><h4>🛡 Rate limiting</h4>Someone could flood the shorten endpoint. Throttle by IP or API key (Chapter 4).</div>
+        <div class="pane"><h4>📈 Scale the web tier</h4>Web servers are stateless, so add or remove them freely behind the load balancer.</div>
+        <div class="pane"><h4>🗄 Scale the database</h4>Replicate for reads; shard (consistent hashing on id or code) as data grows.</div>
+        <div class="pane"><h4>📊 Analytics</h4>Use 302s and log clicks (who, when, where) through a queue into an analytics store.</div>
+        <div class="pane"><h4>🔁 Availability &amp; consistency</h4>Multi-region deployment, cache replicas, and a plan for what happens when the ID generator or DB is unavailable.</div>
+        <div class="pane"><h4>🔒 Abuse</h4>Scan long URLs for malware/phishing; consider non-sequential IDs so codes aren't enumerable.</div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 8 of 8</span><button class="btn mark-done" data-sec="s8">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+      <ul class="checklist">
+        <li>2 endpoints: POST shorten, GET redirect</li>
+        <li>301 = cached, less load · 302 = analytics</li>
+        <li>62 chars; 62⁷ ≈ 3.5 trillion codes</li>
+        <li>Hash + truncate needs collision handling (Bloom filter)</li>
+        <li>Unique ID + base 62 never collides</li>
+        <li>Reads dominate, so cache code → URL</li>
+        <li>Rate limit the shorten endpoint</li>
+        <li>Stateless web tier; replicate and shard the DB</li>
+      </ul>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+a+url+shortener+system+design">Design a URL shortener</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=base62+encoding+explained">Base 62 encoding</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=bloom+filter+explained">Bloom filters</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/301">MDN: 301 Moved Permanently</a></li>
+          <li><a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/302">MDN: 302 Found</a></li>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Bloom_filter">Bloom filter (Wikipedia)</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-7.html"><span class="num">← PREVIOUS</span><h3>Ch. 7 · Unique ID generator</h3></a>
+        <div class="card locked" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 9 · Design a web crawler</h3><p>Coming soon</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-8.js?v=1"></script>
+</body>
+</html>

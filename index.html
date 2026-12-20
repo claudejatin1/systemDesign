@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SD Studio">
-<link rel="stylesheet" href="assets/styles.css?v=4">
+<link rel="stylesheet" href="assets/styles.css?v=5">
 <script src="assets/app.js?v=4"></script>
 <style>
   .hero-art { margin-top: 36px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
@@ -38,7 +38,7 @@
 </header>
 
 <section class="hero">
-  <span class="tag live">Chapters 1–6 are live</span>
+  <span class="tag live">Chapters 1–8 are live</span>
   <h1>Learn system design by building it, one layer at a time.</h1>
   <p class="lead">An interactive study companion that follows the chapter structure of <em>System Design Interview: An Insider's Guide</em> (Vol. 1). Every chapter mixes short explanations with live simulators, animated diagrams, flashcards and a quiz, so you practise the trade-offs instead of just reading about them.</p>
   <div class="cta">
@@ -85,7 +85,7 @@
 
 <section class="section-wrap" id="chapters">
   <h2>Chapters</h2>
-  <p class="sub">Chapters 1 to 6 are ready. The rest unlock as they're built.</p>
+  <p class="sub">Chapters 1 to 8 are ready. The rest unlock as they're built.</p>
   <div class="grid" id="chapterGrid"></div>
 </section>
 
@@ -102,8 +102,8 @@ const CHAPTERS = [
   { n: 4, title: "Design a rate limiter", blurb: "Token bucket, leaky bucket, sliding windows and where to enforce limits.", href: "chapter-4.html", sections: 10, labs: 9 },
   { n: 5, title: "Design consistent hashing", blurb: "Hash rings, virtual nodes, and moving as little data as possible.", href: "chapter-5.html", sections: 7, labs: 6 },
   { n: 6, title: "Design a key-value store", blurb: "CAP trade-offs, quorum, vector clocks, gossip and failure handling.", href: "chapter-6.html", sections: 10, labs: 9 },
-  { n: 7, title: "Design a unique ID generator", blurb: "UUIDs, ticket servers and Snowflake-style IDs in distributed systems." },
-  { n: 8, title: "Design a URL shortener", blurb: "Hashing vs base-62 conversion, redirects and read-heavy scaling." },
+  { n: 7, title: "Design a unique ID generator", blurb: "UUIDs, ticket servers and Snowflake-style IDs in distributed systems.", href: "chapter-7.html", sections: 7, labs: 7 },
+  { n: 8, title: "Design a URL shortener", blurb: "Hashing vs base-62 conversion, redirects and read-heavy scaling.", href: "chapter-8.html", sections: 8, labs: 8 },
   { n: 9, title: "Design a web crawler", blurb: "URL frontier, politeness, deduplication and robustness." },
   { n: 10, title: "Design a notification system", blurb: "Push, SMS and email pipelines with retries and delivery tracking." },
   { n: 11, title: "Design a news feed system", blurb: "Fan-out on write vs read, and feed caching." },
