@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 6 · Design a key-value store · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/favicon.svg?v=2">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="assets/styles.css?v=3">
+<script src="assets/app.js?v=3"></script>
+<script src="assets/ring.js?v=1"></script>
+<style>
+  .ring-lab { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 18px; align-items: start; }
+  .ring-lab svg { width: 100%; max-width: 360px; }
+  .nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 10px 0; }
+  .nd { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; background: var(--surface); font-size: 13px; transition: all .25s; }
+  .nd.down { background: var(--bad-soft); border-color: var(--bad); }
+  .nd.hit { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .nd.part { border-style: dashed; }
+  .nd .mono { font-size: 12px; }
+  .vc { font-family: var(--mono); font-size: 12.5px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); display: inline-block; margin: 2px; }
+  .vc.conf { background: var(--bad-soft); color: var(--bad); font-weight: 700; }
+  .vtree { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--surface-2); border-radius: 10px; min-height: 60px; }
+  .vtree .lvl { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .gossip td { font-family: var(--mono); font-size: 12.5px; text-align: center; padding: 4px 6px; }
+  .gossip td.stale { background: var(--warn-soft); color: var(--warn); }
+  .gossip td.dead { background: var(--bad-soft); color: var(--bad); font-weight: 700; }
+  .merkle { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .merkle .lvl { display: flex; gap: 6px; justify-content: center; }
+  .mk { font-family: var(--mono); font-size: 11px; padding: 4px 6px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface); min-width: 52px; text-align: center; }
+  .mk.diff { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); font-weight: 700; }
+  .mk.same { border-color: var(--good); }
+  .lsm { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+  .lsm .box { background: var(--surface-2); border-radius: 10px; padding: 10px; min-height: 140px; }
+  .lsm .box h5 { margin: 0 0 6px; font-size: 13px; }
+  .lsm .ent { font-family: var(--mono); font-size: 12px; padding: 2px 6px; margin: 2px 0; border-radius: 5px; background: var(--surface); animation: fadeIn .3s ease both; }
+  .lsm .ent.hl { background: var(--accent); color: #fff; }
+  .lsm .sst { border: 1px solid var(--border); border-radius: 8px; padding: 4px; margin: 4px 0; background: var(--surface); }
+  .lsm .sst.hl { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .lsm .sst.skip { opacity: .4; }
+  @media (max-width: 900px) { .ring-lab, .lsm { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 6</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 06</span>
+      <h1>Design a key-value store</h1>
+      <p>A key-value store is the simplest database there is: <code>put(key, value)</code> and <code>get(key)</code>. Making one that's huge, always available and still fast across hundreds of machines takes almost every distributed-systems idea there is. This chapter walks through them one at a time, each with a lab.</p>
+      <div class="row"><span class="tag">⏱ ~90 min</span><span class="tag">10 lessons</span><span class="tag">9 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="What a key-value store is">
+      <h2><span class="n">01</span>What a key-value store is</h2>
+      <p>Each entry is a unique <b>key</b> plus a <b>value</b> the store treats as an opaque blob. Keys can be plain text (<code>session:9f3a</code>) or a hash. Values can be strings, lists, JSON, anything. Well-known examples include Amazon DynamoDB, Redis and Memcached.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · The whole API</div>
+        <div class="lab-body">
+          <div class="row"><input id="kvK" placeholder="key" value="user:42:name" style="font:inherit;padding:7px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)"><input id="kvV" placeholder="value" value="Priya" style="font:inherit;padding:7px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)"><button class="btn primary" id="kvPut">put</button><button class="btn" id="kvGet">get</button><button class="btn danger" id="kvDel">delete</button></div>
+          <div class="log" id="kvLog"></div>
+        </div>
+      </div>
+      <h3>Our requirements</h3>
+      <ul><li>Small entries (under ~10 KB)</li><li>Able to store big data</li><li>High availability, even during failures</li><li>High scalability; automatic scaling as servers are added or removed</li><li>Tunable consistency</li><li>Low latency</li></ul>
+      <div class="callout"><b>Why not one server?</b>A single-server store (a big in-memory hash table) is easy and fast. Compression and keeping only hot data in memory stretch it further, but eventually one machine runs out of memory and becomes a single point of failure. So: distributed.</div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 10</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s2" data-title="The CAP theorem">
+      <h2><span class="n">02</span>The CAP theorem</h2>
+      <p>A distributed system can guarantee at most <b>two</b> of these three at the same time:</p>
+      <div class="two">
+        <div class="pane"><b>C · Consistency</b>: every client sees the same data at the same time, whichever node it talks to.</div>
+        <div class="pane"><b>A · Availability</b>: every request gets a response, even if some nodes are down.</div>
+        <div class="pane"><b>P · Partition tolerance</b>: the system keeps working when the network splits nodes into groups that can't talk to each other.</div>
+        <div class="pane"><b>The catch</b>: networks <i>will</i> partition, so in practice P is mandatory and the real choice is <b>C or A during a partition</b>. (A "CA" system can't exist in the real world.)</div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Cut the network and choose</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="capCP">CP mode (consistency)</button><button class="btn" id="capAP">AP mode (availability)</button><button class="btn danger" id="capCut">✂️ Partition n3</button><button class="btn" id="capHeal">🔧 Heal network</button></div>
+          <div class="nodes" id="capNodes"></div>
+          <div class="row"><button class="btn primary" id="capW1">Write via n1</button><button class="btn primary" id="capW3">Write via n3</button><button class="btn" id="capR3">Read from n3</button></div>
+          <div class="log" id="capLog"></div>
+        </div>
+      </div>
+      <p>Banks often choose <b>CP</b>: better to refuse a request than show a wrong balance. Social feeds and shopping carts usually choose <b>AP</b>: stay up and reconcile later.</p>
+      <div class="section-foot"><span class="readout">Lesson 2 of 10</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s3" data-title="Partitioning and replication">
+      <h2><span class="n">03</span>Data partitioning and replication</h2>
+      <p><b>Partitioning:</b> we can't fit everything on one server, so we split data with <b>consistent hashing</b> (Chapter 5). That spreads data evenly and keeps movement small when servers change. Virtual nodes let bigger servers take more.</p>
+      <p><b>Replication:</b> for availability and durability, each key is stored on <b>N</b> servers: walk clockwise from the key and take the first N <i>distinct physical</i> servers (skip vnodes of a server already chosen). For safety against power or network outages, put replicas in different data centers.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Where do a key's replicas go?</div>
+        <div class="lab-body">
+          <div class="ring-lab">
+            <svg id="repSvg"></svg>
+            <div>
+              <div class="row"><label class="ctl">Key <select id="repKey"></select></label><label class="ctl">N <input type="range" id="repN" min="1" max="4" value="3"> <b id="repNV"></b></label></div>
+              <div class="row"><label class="ctl"><input type="checkbox" id="repV"> 2 virtual nodes per server</label></div>
+              <div class="step-note" id="repNote"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 10</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s4" data-title="Quorum consensus">
+      <h2><span class="n">04</span>Tunable consistency with quorums</h2>
+      <p>With N replicas, how many must answer before we call an operation done?</p>
+      <ul>
+        <li><b>W</b> (write quorum): a write succeeds once W replicas acknowledge it.</li>
+        <li><b>R</b> (read quorum): a read waits for R replicas and returns the newest version.</li>
+        <li>A <b>coordinator</b> node proxies the client request to the replicas.</li>
+      </ul>
+      <p>If <b>W + R &gt; N</b>, every read set overlaps every write set in at least one node, so reads see the latest write: strong consistency. If <b>W + R ≤ N</b>, you get lower latency but reads may be stale.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Tune N, W and R</div>
+        <div class="lab-body">
+          <div class="row">
+            <label class="ctl">N <input type="range" id="qN" min="1" max="5" value="3"> <b id="qNV"></b></label>
+            <label class="ctl">W <input type="range" id="qW" min="1" max="5" value="2"> <b id="qWV"></b></label>
+            <label class="ctl">R <input type="range" id="qR" min="1" max="5" value="2"> <b id="qRV"></b></label>
+          </div>
+          <div class="row" style="margin-top:6px"><button class="btn" data-q="1,1">Fast reads/writes (1,1)</button><button class="btn" data-q="1,N">Fast reads (R=1, W=N)</button><button class="btn" data-q="N,1">Fast writes (W=1, R=N)</button><button class="btn" data-q="maj">Majority</button></div>
+          <div class="nodes" id="qNodes"></div>
+          <div class="row"><button class="btn primary" id="qWrite">Write v+1</button><button class="btn" id="qRead">Read</button><button class="btn" id="qMany">Run 50 random write/read pairs</button></div>
+          <div class="kpis"><div class="kpi"><b id="qCons">–</b><span>consistency</span></div><div class="kpi"><b id="qLat">–</b><span>latency (waits for slowest of W/R)</span></div><div class="kpi"><b id="qStale">0</b><span>stale reads</span></div></div>
+          <div class="log" id="qLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 10</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s5" data-title="Consistency models">
+      <h2><span class="n">05</span>Consistency models</h2>
+      <table class="cmp">
+        <tr><th>Model</th><th>Promise</th><th>Cost</th></tr>
+        <tr><td><b>Strong</b></td><td>A read always returns the latest completed write. Clients never see stale data.</td><td>Replicas must coordinate (or block) on every write, which hurts availability.</td></tr>
+        <tr><td><b>Weak</b></td><td>Reads might not see the latest write.</td><td>Cheap, but surprising for users.</td></tr>
+        <tr><td><b>Eventual</b></td><td>A form of weak consistency: if writes stop, all replicas converge to the same value.</td><td>Allows concurrent conflicting writes that must be reconciled.</td></tr>
+      </table>
+      <p>Dynamo-style stores (and Cassandra) choose <b>eventual consistency</b> for high availability, and let clients reconcile conflicts. That raises the question of how to <i>detect</i> a conflict, which is the next lesson.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Watch replicas converge</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn primary" id="evW">Write to replica A</button><label class="ctl">Propagation delay <input type="range" id="evD" min="200" max="3000" step="100" value="1200"> <b id="evDV"></b></label></div>
+          <div class="nodes" id="evNodes"></div>
+          <div class="step-note" id="evNote">Write something, then watch the other replicas catch up.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 10</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s6" data-title="Versioning and vector clocks">
+      <h2><span class="n">06</span>Inconsistency resolution: versioning and vector clocks</h2>
+      <p>Replication means two clients can update the same key on different servers at the same time. Each write creates a new immutable <b>version</b>. To tell whether one version descends from another or whether they're <b>concurrent</b> (a conflict), attach a <b>vector clock</b>: a list of <code>[server, counter]</code> pairs.</p>
+      <ul>
+        <li>When server Si writes an item, it increments its own counter in the clock (adding <code>[Si, 1]</code> if missing).</li>
+        <li>Version X is an <b>ancestor</b> of Y if every counter in X is ≤ the matching counter in Y. Then Y can replace X.</li>
+        <li>If neither is ≤ the other in all positions, they're <b>siblings</b>: a conflict the client must reconcile.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Make (and fix) a conflict</div>
+        <div class="lab-body">
+          <p class="readout">Each button writes a new version through a server, based on the version you select below (click a version to select it).</p>
+          <div class="row"><button class="btn primary" data-vs="Sx">Write via Sx</button><button class="btn primary" data-vs="Sy">Write via Sy</button><button class="btn primary" data-vs="Sz">Write via Sz</button><button class="btn" id="vcMerge">🧩 Client reconciles siblings via Sx</button><button class="btn" id="vcReset">Reset</button></div>
+          <div class="vtree" id="vcTree" style="margin-top:10px"></div>
+          <div class="step-note" id="vcNote">Start by writing via Sx.</div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="pane"><h4>Downsides</h4><ul><li>Clients carry conflict-resolution logic</li><li>Clocks can grow large; systems cap their length and drop the oldest pairs, which can occasionally mis-detect ancestry (rare in practice)</li></ul></div>
+        <div class="pane"><h4>Alternatives</h4><ul><li><b>Last-write-wins</b> by timestamp: simple, but silently loses data</li><li><b>CRDTs</b>: data types that merge automatically</li></ul></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 10</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s7" data-title="Failure detection with gossip">
+      <h2><span class="n">07</span>Detecting failures with gossip</h2>
+      <p>One node saying "B is down" isn't enough; the network between them might just be flaky. We want several independent sources. Telling every node about every other node (all-to-all) works but floods the network as the cluster grows. A <b>gossip protocol</b> is decentralized and cheap:</p>
+      <ol>
+        <li>Each node keeps a membership list of member IDs and <b>heartbeat counters</b>.</li>
+        <li>Each node regularly increments its own heartbeat.</li>
+        <li>It sends its list to a few <b>random</b> peers, who merge it and pass it on.</li>
+        <li>If a member's heartbeat hasn't increased for a while, it's marked <b>offline</b>.</li>
+      </ol>
+      <div class="lab">
+        <div class="lab-head">Lab · Gossip in action (n0's view of the cluster)</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn danger" id="gKill">💥 Crash n3</button><button class="btn" id="gRevive">🔧 Revive n3</button><span class="readout" id="gTick"></span></div>
+          <table class="cmp gossip" id="gTable"></table>
+          <div class="log" id="gLog" style="height:100px"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 10</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s8" data-title="Handling failures">
+      <h2><span class="n">08</span>Handling temporary and permanent failures</h2>
+      <h3>Temporary: sloppy quorum and hinted handoff</h3>
+      <p>A strict quorum would block writes when a replica is down. A <b>sloppy quorum</b> instead uses the first W (or R) <i>healthy</i> servers on the ring. A stand-in server keeps the data plus a <b>hint</b> saying who it really belongs to, and hands it back when that server recovers.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Hinted handoff</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn danger" id="hhKill">💥 Take s2 down</button><button class="btn primary" id="hhWrite">Write key "cart:7"</button><button class="btn" id="hhBack">🔧 Bring s2 back</button><button class="btn" id="hhReset">Reset</button></div>
+          <div class="nodes" id="hhNodes"></div>
+          <div class="step-note" id="hhNote">Home replicas for cart:7 are s1, s2, s3 (N=3, W=3). s4 is the next healthy server on the ring.</div>
+        </div>
+      </div>
+      <h3>Permanent: anti-entropy with Merkle trees</h3>
+      <p>When a replica has been gone for long or lost disk, it must be brought back in sync. Comparing every key would be slow. A <b>Merkle tree</b> hashes buckets of keys, then hashes those hashes upward to a single root. Two replicas compare roots: equal means in sync; otherwise descend only into the children that differ. The data transferred is proportional to the <i>differences</i>, not the dataset.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Find the difference with a Merkle tree</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="mkMut">🎲 Change a random key on replica B</button><button class="btn primary" id="mkCmp">Compare trees</button><button class="btn" id="mkReset">Reset</button></div>
+          <div class="two" style="margin-top:10px"><div><b>Replica A</b><div class="merkle" id="mkA"></div></div><div><b>Replica B</b><div class="merkle" id="mkB"></div></div></div>
+          <div class="step-note" id="mkNote">Change a key, then compare.</div>
+        </div>
+      </div>
+      <h3>Whole data center outage</h3>
+      <p>Replicate across data centers so that losing one site (power, network, natural disaster) still leaves copies elsewhere that clients can use.</p>
+      <div class="section-foot"><span class="readout">Lesson 8 of 10</span><button class="btn mark-done" data-sec="s8">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s9" data-title="Architecture">
+      <h2><span class="n">09</span>System architecture</h2>
+      <ul>
+        <li>Clients use a tiny API: <code>get(key)</code> and <code>put(key, value)</code>.</li>
+        <li>A <b>coordinator</b> node proxies each request to the right replicas.</li>
+        <li>Nodes sit on a consistent-hashing ring; data is replicated on N of them.</li>
+        <li>The design is <b>decentralized</b>: every node has the same responsibilities (client API, failure detection, conflict resolution, repair, storage). No single point of failure, and adding or removing nodes can be automatic.</li>
+      </ul>
+      <svg id="archSvg" viewBox="0 0 720 300"></svg>
+      <div class="section-foot"><span class="readout">Lesson 9 of 10</span><button class="btn mark-done" data-sec="s9">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s10" data-title="Write and read paths">
+      <h2><span class="n">10</span>The write path and the read path</h2>
+      <p>Inside each node, a common storage engine (the log-structured merge design used by Cassandra and others) looks like this:</p>
+      <div class="two">
+        <div class="pane"><h4>✏️ Write</h4><ol><li>Append to the <b>commit log</b> on disk (durability)</li><li>Insert into the in-memory <b>memtable</b></li><li>When the memtable fills, flush it to disk as an immutable, sorted <b>SSTable</b></li></ol></div>
+        <div class="pane"><h4>👁 Read</h4><ol><li>Check the memtable; found means done</li><li>Otherwise, ask each SSTable's <b>Bloom filter</b> "might you contain this key?"</li><li>Read only the SSTables that say "maybe", newest first</li></ol></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Commit log → memtable → SSTables</div>
+        <div class="lab-body">
+          <div class="row"><input id="lsK" placeholder="key" style="font:inherit;padding:7px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);width:120px"><input id="lsV" placeholder="value" style="font:inherit;padding:7px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);width:120px"><button class="btn primary" id="lsPut">put</button><button class="btn" id="lsGet">get</button><button class="btn" id="lsRand">＋ 3 random writes</button><span class="readout">memtable flushes at 4 entries</span></div>
+          <div class="lsm" style="margin-top:10px"><div class="box"><h5>📜 Commit log (disk)</h5><div id="lsLog"></div></div><div class="box"><h5>🧠 Memtable (memory)</h5><div id="lsMem"></div></div><div class="box"><h5>💾 SSTables (disk, newest first)</h5><div id="lsSst"></div></div></div>
+          <div class="step-note" id="lsNote">Put a few keys, then get one.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 10 of 10</span><button class="btn mark-done" data-sec="s10">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet: goal → technique</h2>
+      <table class="cmp">
+        <tr><th>Goal / problem</th><th>Technique</th></tr>
+        <tr><td>Store big data</td><td>Consistent hashing to spread load</td></tr>
+        <tr><td>High availability for reads</td><td>Replication, multiple data centers</td></tr>
+        <tr><td>Highly available writes</td><td>Versioning and conflict resolution with vector clocks</td></tr>
+        <tr><td>Dataset partition</td><td>Consistent hashing</td></tr>
+        <tr><td>Incremental scalability</td><td>Consistent hashing</td></tr>
+        <tr><td>Heterogeneity</td><td>Consistent hashing (virtual nodes)</td></tr>
+        <tr><td>Tunable consistency</td><td>Quorum consensus (N, W, R)</td></tr>
+        <tr><td>Temporary failures</td><td>Sloppy quorum and hinted handoff</td></tr>
+        <tr><td>Permanent failures</td><td>Merkle trees (anti-entropy)</td></tr>
+        <tr><td>Data center outage</td><td>Cross-data-center replication</td></tr>
+        <tr><td>Failure detection</td><td>Gossip protocol</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+a+key+value+store+system+design">Design a key-value store</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=CAP+theorem+explained">CAP theorem</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=vector+clocks+explained">Vector clocks</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=LSM+tree+sstable+memtable">LSM trees, memtables and SSTables</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf">Dynamo paper (2007)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://cassandra.apache.org/doc/latest/cassandra/architecture/">Apache Cassandra architecture docs</a></li>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Merkle_tree">Merkle tree (Wikipedia)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Bloom_filter">Bloom filter (Wikipedia)</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-5.html"><span class="num">← PREVIOUS</span><h3>Ch. 5 · Consistent hashing</h3></a>
+        <div class="card locked" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 7 · Unique ID generator</h3><p>Coming soon</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-6.js?v=1"></script>
+</body>
+</html>

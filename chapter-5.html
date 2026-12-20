@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 5 · Design consistent hashing · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/favicon.svg?v=2">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="assets/styles.css?v=3">
+<script src="assets/app.js?v=3"></script>
+<script src="assets/ring.js?v=1"></script>
+<style>
+  .ring-lab { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 18px; align-items: start; }
+  .ring-lab svg { width: 100%; max-width: 380px; }
+  .loadbars .r { display: grid; grid-template-columns: 90px 1fr 60px; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; }
+  .loadbars .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .loadbars .b i { display: block; height: 100%; transition: width .4s; }
+  .mod-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
+  .mod-grid .shard { min-height: 90px; }
+  @media (max-width: 900px) { .ring-lab { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 5</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 05</span>
+      <h1>Design consistent hashing</h1>
+      <p>When data or traffic is spread over many servers, you need a rule for "which server owns this key?" The obvious rule falls apart the moment a server is added or removed. Consistent hashing is the elegant fix, and it powers databases, caches, CDNs and load balancers. You'll build the ring yourself below.</p>
+      <div class="row"><span class="tag">⏱ ~45 min</span><span class="tag">7 lessons</span><span class="tag">6 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="The rehashing problem">
+      <h2><span class="n">01</span>The rehashing problem</h2>
+      <p>The simplest way to spread keys over <i>N</i> servers is <code>server = hash(key) % N</code>. As long as <i>N</i> never changes, this works nicely: keys spread evenly and every client agrees on where each key lives.</p>
+      <p>But servers come and go. Change <i>N</i> from 4 to 3 (one crashed) or 4 to 5 (you scaled up) and the remainder changes for <b>most</b> keys. For a cache that means a storm of misses; for a database it means moving most of your data.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · hash(key) % N</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Servers <input type="range" id="mN" min="2" max="8" value="4"> <b id="mNV"></b></label><button class="btn" id="mReset">Reset baseline</button></div>
+          <div class="kpis"><div class="kpi"><b id="mMoved">0%</b><span>keys that moved vs. baseline</span></div><div class="kpi"><b id="mIdeal">0%</b><span>ideal (only what must move)</span></div></div>
+          <div class="mod-grid" id="mGrid"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 7</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s2" data-title="The hash ring">
+      <h2><span class="n">02</span>The hash space and the hash ring</h2>
+      <p>Take a hash function with a fixed output range, say 0 to 2<sup>32</sup>−1 (SHA-1 uses 0 to 2<sup>160</sup>−1). Now bend that range into a circle so the largest value wraps around to 0. That's the <b>hash ring</b>.</p>
+      <ol>
+        <li><b>Place servers</b> on the ring by hashing something about them (a name or IP).</li>
+        <li><b>Place keys</b> on the same ring with the same hash function. No modulo.</li>
+        <li><b>Look up a key</b> by walking <b>clockwise</b> from its position; the first server you meet owns it.</li>
+      </ol>
+      <div class="lab">
+        <div class="lab-head">Lab · Look up keys on the ring</div>
+        <div class="lab-body">
+          <div class="ring-lab">
+            <svg id="r2Svg"></svg>
+            <div>
+              <div class="row"><input id="r2Key" placeholder="type any key, e.g. user:42" style="font:inherit;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);flex:1"><button class="btn primary" id="r2Add">Add key</button></div>
+              <div class="row" style="margin-top:8px"><button class="btn" id="r2Rand">＋ 5 random keys</button><label class="ctl"><input type="checkbox" id="r2Arrows" checked> show ownership arrows</label></div>
+              <div class="step-note" id="r2Note">Add a key to see where it lands and which server owns it.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 7</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s3" data-title="Adding and removing servers">
+      <h2><span class="n">03</span>Adding and removing servers</h2>
+      <p>Here's the payoff. Add a server and it takes over only the keys between itself and the previous server counter-clockwise. Remove a server and only its keys slide clockwise to the next one. Everyone else stays put. On average only <b>k/n</b> keys move (k keys, n servers).</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Scale the ring (moved keys glow orange)</div>
+        <div class="lab-body">
+          <div class="ring-lab">
+            <svg id="r3Svg"></svg>
+            <div>
+              <div class="row"><button class="btn primary" id="r3Add">＋ Add server</button><button class="btn danger" id="r3Rem">－ Remove a server</button><button class="btn" id="r3Reset">Reset</button></div>
+              <div class="kpis"><div class="kpi"><b id="r3Moved">0</b><span>keys moved last change</span></div><div class="kpi"><b id="r3Mod">–</b><span>would move with % N</span></div></div>
+              <div class="step-note" id="r3Note">Add or remove a server.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 7</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s4" data-title="Problems with the basic ring">
+      <h2><span class="n">04</span>Two problems with the basic ring</h2>
+      <div class="two">
+        <div class="pane"><h4>1 · Uneven partitions</h4>Servers land wherever their hash puts them. With few servers, one might own a huge arc and another a sliver. Removing a server makes it worse: its whole arc lands on a single neighbour.</div>
+        <div class="pane"><h4>2 · Uneven keys</h4>Even with equal arcs, keys can cluster. One server might end up with most of the data while others sit idle.</div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · How unequal does it get? (1 point per server)</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Servers <input type="range" id="u4N" min="2" max="8" value="4"> <b id="u4NV"></b></label><button class="btn" id="u4Shuffle">🎲 New server names</button></div>
+          <div class="ring-lab" style="margin-top:8px"><svg id="u4Svg"></svg><div class="loadbars" id="u4Bars"></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 7</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s5" data-title="Virtual nodes">
+      <h2><span class="n">05</span>Virtual nodes</h2>
+      <p>Instead of placing each server once, place it many times: <code>s0_0, s0_1, s0_2…</code>. These are <b>virtual nodes</b> (replicas, vnodes). Each physical server now owns many small arcs scattered around the ring, and the law of averages evens out the total.</p>
+      <ul>
+        <li>More vnodes → lower variance. Roughly 100–200 vnodes per server brings the spread down to a few percent.</li>
+        <li>The cost is metadata: the ring has more points to store and search.</li>
+        <li>Bonus: give a beefier server more vnodes to give it a bigger share (weighted placement).</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Turn up the virtual nodes</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Virtual nodes per server <input type="range" id="v5N" min="1" max="200" value="1"> <b id="v5NV"></b></label><label class="ctl"><input type="checkbox" id="v5Big"> s0 is 2× bigger (gets 2× vnodes)</label></div>
+          <div class="ring-lab" style="margin-top:8px"><svg id="v5Svg"></svg><div><div class="loadbars" id="v5Bars"></div><div class="kpis"><div class="kpi"><b id="v5Std">–</b><span>std. deviation of load</span></div><div class="kpi"><b id="v5Max">–</b><span>busiest server vs. fair share</span></div></div></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 7</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s6" data-title="Finding affected keys">
+      <h2><span class="n">06</span>Finding the keys that must move</h2>
+      <p>When the ring changes you need to know exactly which range of keys to migrate.</p>
+      <div class="two">
+        <div class="pane"><h4>Server added (s_new)</h4>Walk <b>counter-clockwise</b> from s_new until you hit the previous server. Every key in that arc used to belong to the next server clockwise and now belongs to s_new.</div>
+        <div class="pane"><h4>Server removed (s_old)</h4>Walk counter-clockwise from s_old to the previous server. Every key in that arc must go to the next server <b>clockwise</b> after s_old.</div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Step through a migration</div>
+        <div class="lab-body">
+          <div class="ring-lab">
+            <svg id="f6Svg"></svg>
+            <div>
+              <div class="row"><button class="btn" id="f6Mode">Scenario: add server</button><button class="btn primary" id="f6Step">Next step →</button></div>
+              <div class="step-note" id="f6Note"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 7</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="s7" data-title="Benefits and real-world use">
+      <h2><span class="n">07</span>Benefits and where you'll meet it</h2>
+      <div class="two">
+        <div class="pane"><h4>Why it's worth it</h4><ul><li>Minimal data moves when servers join or leave</li><li>Easy horizontal scaling: data spreads evenly (with vnodes)</li><li>Helps with hotspots: load spreads across many arcs instead of one shard</li></ul></div>
+        <div class="pane"><h4>Used in</h4><ul><li>Amazon's Dynamo partitioning</li><li>Apache Cassandra data placement</li><li>Discord's chat infrastructure</li><li>Akamai's CDN</li><li>Google's Maglev load balancer (a consistent-hashing variant)</li></ul></div>
+      </div>
+      <div class="callout tip"><b>Interview tip</b>Whenever you shard anything (cache, DB, queue partitions), say "consistent hashing with virtual nodes" and explain the two benefits: minimal movement and even spread. It directly answers the resharding problem from Chapter 1.</div>
+      <div class="section-foot"><span class="readout">Lesson 7 of 7</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+      <table class="cmp">
+        <tr><th></th><th>hash % N</th><th>Ring</th><th>Ring + virtual nodes</th></tr>
+        <tr><td>Keys moved on change</td><td>Most of them</td><td>~k/n</td><td>~k/n, spread over many servers</td></tr>
+        <tr><td>Balance</td><td>Good</td><td>Can be very uneven</td><td>Good, tunable</td></tr>
+        <tr><td>Lookup</td><td>O(1)</td><td>Binary search over servers</td><td>Binary search over vnodes</td></tr>
+        <tr><td>Heterogeneous servers</td><td>No</td><td>No</td><td>Yes (more vnodes = more share)</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=consistent+hashing+explained">Consistent hashing explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=virtual+nodes+consistent+hashing">Virtual nodes</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Consistent_hashing">Consistent hashing (Wikipedia)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf">Dynamo: Amazon's highly available key-value store (paper)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/">Maglev (Google research)</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-4.html"><span class="num">← PREVIOUS</span><h3>Ch. 4 · Design a rate limiter</h3></a>
+        <a class="card" href="chapter-6.html" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 6 · Design a key-value store</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-5.js?v=1"></script>
+</body>
+</html>

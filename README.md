@@ -9,4 +9,6 @@ Open `index.html` in a browser. No build step, no dependencies. Progress and qui
 - `chapter-2.html` – Back-of-the-envelope estimation (9 lessons, 8 interactive labs, flashcards, quiz)
 - `chapter-3.html` – A framework for system design interviews (7 lessons, 7 labs, flashcards, quiz)
 - `chapter-4.html` – Design a rate limiter (10 lessons, 9 labs, flashcards, quiz)
+- `chapter-5.html` – Design consistent hashing (7 lessons, 6 labs, flashcards, quiz)
+- `chapter-6.html` – Design a key-value store (10 lessons, 9 labs, flashcards, quiz)
 - `assets/` – shared styles and scripts
