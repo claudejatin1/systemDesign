@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter 11 · Design a news feed system · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .feed { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+  .feed .u { background: var(--surface-2); border-radius: 10px; padding: 10px; font-size: 13px; min-height: 120px; }
+  .feed .u h5 { margin: 0 0 6px; font-size: 13px; }
+  .feed .u div { background: var(--surface); border-radius: 6px; padding: 3px 6px; margin: 3px 0; font-family: var(--mono); font-size: 12px; animation: fadeIn .3s ease both; }
+  .feed .u.muted { opacity: .55; }
+  .pipe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pipe span { padding: 8px 12px; border-radius: 10px; background: var(--surface-2); border: 1.5px solid var(--border); font-size: 13.5px; transition: all .25s; }
+  .pipe span.on { border-color: var(--accent); background: var(--accent-soft); }
+  .pipe span.done { border-color: var(--good); }
+  .pipe i { color: var(--muted); font-style: normal; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Chapter 11</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">CHAPTER 11</span>
+      <h1>Design a news feed system</h1>
+      <p>Open almost any social app and the first thing you see is a feed: recent posts from people you follow, newest first. Two flows make it work. Publishing writes a post and spreads it to followers' feeds. Retrieval assembles your feed quickly when you open the app. The big question is when to do the spreading.</p>
+      <div class="row"><span class="tag">⏱ ~50 min</span><span class="tag">6 lessons</span><span class="tag">6 labs</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Scope and API">
+      <h2><span class="n">01</span>What we're building, and its two endpoints</h2>
+<div class="two">
+        <div class="pane"><h4>Agreed scope</h4><ul><li>Works on web and mobile</li><li>Users publish posts and see friends' posts in their feed</li><li>Feed sorted newest first (no ranking for now)</li><li>Up to 5,000 friends per user</li><li>10 million daily active users</li><li>Posts can include text, images and video</li></ul></div>
+        <div class="pane"><h4>Two HTTP endpoints</h4><p><code>POST /v1/me/feed</code><br>body: <code>content</code>, header: auth token<br>→ publish a post</p><p><code>GET /v1/me/feed</code><br>header: auth token<br>→ fetch my feed</p></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Try the API</div>
+        <div class="lab-body">
+          <div class="row"><select class="txt" id="apUser"><option>maya</option><option>leo</option><option>ivy</option></select><input class="txt" id="apText" value="Just finished my first 10k run!" style="flex:1;min-width:180px"><button class="btn primary" id="apPost">POST /v1/me/feed</button></div>
+          <div class="row" style="margin-top:8px"><span class="readout">Fetch the feed of:</span><select class="txt" id="apViewer"><option>sam</option><option>maya</option><option>leo</option><option>ivy</option></select><button class="btn" id="apGet">GET /v1/me/feed</button></div>
+          <pre class="pane mono" id="apOut" style="white-space:pre-wrap;margin-top:10px;min-height:80px">sam follows maya, leo and ivy. Post something, then fetch sam's feed.</pre>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 6</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Publishing a post">
+      <h2><span class="n">02</span>The publishing flow, step by step</h2>
+<p>When someone posts, several services share the work. Step through it:</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Follow one post</div>
+        <div class="lab-body">
+          <div class="pipe" id="pbPipe"></div>
+          <div class="step-note" id="pbNote"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="pbPrev">← Back</button><button class="btn primary" id="pbNext">Next step →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 6</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Push or pull?">
+      <h2><span class="n">03</span>Fan-out on write vs fan-out on read</h2>
+<p><b>Fan-out</b> means delivering a post to every follower. There are two moments you can do it:</p>
+      <div class="two">
+        <div class="pane"><h4>On write (push)</h4><p>When a post is published, add it to every follower's feed cache right away.</p><p>✅ Reading the feed is instant: it's already built.<br>❌ A user with millions of followers triggers millions of writes (a <b>hotkey</b> problem).<br>❌ Work is wasted on inactive users who never open the app.</p></div>
+        <div class="pane"><h4>On read (pull)</h4><p>Build the feed only when someone opens it, by fetching recent posts from everyone they follow.</p><p>✅ No wasted work, no celebrity explosion.<br>❌ Opening the feed is slow: many lookups per request.</p></div>
+      </div>
+      <p>Real systems use a <b>hybrid</b>: push for most people, pull for celebrities. Their followers fetch celebrity posts at read time and merge them in.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Compare the three strategies</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="foPush">Fan-out on write</button><button class="btn" id="foPull">Fan-out on read</button><button class="btn" id="foHyb">Hybrid</button></div>
+          <div class="calc-grid" style="margin-top:10px">
+            <label>Celebrity followers <b id="foCV"></b><input type="range" id="foC" min="3" max="8" step="0.5" value="7"></label>
+            <label>Hybrid threshold (followers) <b id="foTV"></b><input type="range" id="foT" min="3" max="7" step="0.5" value="5"></label>
+            <label>Share of followers active today <b id="foAV"></b><input type="range" id="foA" min="5" max="100" value="30"></label>
+          </div>
+          <div class="kpis"><div class="kpi"><b id="foW">0</b><span>cache writes when the celebrity posts</span></div><div class="kpi"><b id="foWaste">0</b><span>writes for inactive users</span></div><div class="kpi"><b id="foR">0</b><span>lookups to open a feed</span></div><div class="kpi"><b id="foL">0</b><span>feed load time</span></div></div>
+          <div class="step-note" id="foNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 6</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Inside the fan-out service">
+      <h2><span class="n">04</span>Friends, filters and a cache of IDs</h2>
+<p>The fan-out service does four things for each new post:</p>
+      <ol>
+        <li>Gets the author's <b>friend/follower IDs</b> from the graph database (a natural fit for relationship queries).</li>
+        <li>Loads those users' <b>settings</b> from the user cache and filters out anyone who muted the author, or who should only see some posts.</li>
+        <li>Sends the remaining IDs and the post ID to a <b>message queue</b>, so the heavy lifting happens asynchronously.</li>
+        <li><b>Fan-out workers</b> append <code>&lt;post_id, user_id&gt;</code> to each follower's feed in the cache.</li>
+      </ol>
+      <p>The feed cache stores <b>only IDs</b>, never whole posts or user objects; that keeps memory small. It also keeps only the most recent few hundred entries per user, since almost nobody scrolls back thousands of posts. Older items are rebuilt from the database on the rare request.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Fan out a post with filters</div>
+        <div class="lab-body">
+          <div class="row"><span class="readout">Author: maya. Click a follower to toggle "muted maya".</span><label class="ctl">Keep last <input type="range" id="fsN" min="3" max="8" value="5"> <b id="fsNV"></b> IDs</label><button class="btn primary" id="fsPost">maya posts</button></div>
+          <div class="feed" id="fsFeeds"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 6</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Reading the feed">
+      <h2><span class="n">05</span>Retrieval: IDs first, then hydrate</h2>
+<p>When you open the app, <code>GET /v1/me/feed</code> goes through a load balancer to a web server, then to the news feed service, which:</p>
+      <ol><li>Reads your list of post IDs from the feed cache.</li><li><b>Hydrates</b> them: fetches the post content from the post cache and the author's name and avatar from the user cache.</li><li>Returns the assembled feed as JSON. Images and videos come from a CDN, not from these servers.</li></ol>
+      <div class="lab">
+        <div class="lab-head">Lab · Hydrate a feed of 20 posts</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Post cache hit rate <b id="hyPV"></b><input type="range" id="hyP" min="0" max="100" value="90"></label>
+            <label>User cache hit rate <b id="hyUV"></b><input type="range" id="hyU" min="0" max="100" value="95"></label>
+            <label><span><input type="checkbox" id="hyBatch" checked> Batch lookups (multi-get)</span></label>
+          </div>
+          <div class="work" id="hyWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 6</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s6" data-title="Cache tiers">
+      <h2><span class="n">06</span>Five layers of cache</h2>
+<p>Because reading the feed is so frequent, almost everything lives in cache, split by kind of data:</p>
+      <table class="cmp">
+        <tr><th>Tier</th><th>Holds</th></tr>
+        <tr><td>News feed</td><td>Post IDs for each user's feed</td></tr>
+        <tr><td>Content</td><td>Post data; very popular posts in a separate hot cache</td></tr>
+        <tr><td>Social graph</td><td>Who follows whom</td></tr>
+        <tr><td>Action</td><td>Whether you liked, replied to or shared a post</td></tr>
+        <tr><td>Counters</td><td>Like, reply, follower and following counts</td></tr>
+      </table>
+      <div class="lab">
+        <div class="lab-head">Lab · Why store only IDs?</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Daily active users (millions) <b id="memUV"></b><input type="range" id="memU" min="1" max="100" value="10"></label>
+            <label>Entries kept per feed <b id="memNV"></b><input type="range" id="memN" min="50" max="1000" step="50" value="500"></label>
+            <label>Full post object (KB) <b id="memSV"></b><input type="range" id="memS" min="1" max="20" value="2"></label>
+          </div>
+          <div class="work" id="memWork"></div>
+        </div>
+      </div>
+      <p><b>Wrap-up.</b> Talking points to go further: scaling the database (replicas, sharding), keeping web servers stateless, caching aggressively, multiple data centres, queues to decouple services, and monitoring QPS and feed load time.</p>
+      <div class="section-foot"><span class="readout">Lesson 6 of 6</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Topic</th><th>Key idea</th></tr>
+        <tr><td>Endpoints</td><td>POST /v1/me/feed to publish, GET /v1/me/feed to read</td></tr>
+        <tr><td>Publishing</td><td>Post service saves it; fan-out service spreads IDs; notification service alerts</td></tr>
+        <tr><td>Fan-out on write</td><td>Fast reads, but celebrity hotkeys and wasted work</td></tr>
+        <tr><td>Fan-out on read</td><td>No waste, but slow feed loads</td></tr>
+        <tr><td>Hybrid</td><td>Push for most users, pull for celebrities</td></tr>
+        <tr><td>Feed cache</td><td>Only &lt;post_id, user_id&gt;, trimmed to recent entries</td></tr>
+        <tr><td>Retrieval</td><td>Read IDs, hydrate from post and user caches, media via CDN</td></tr>
+        <tr><td>Cache tiers</td><td>Feed, content, social graph, action, counters</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+news+feed+system+design+interview">Design a news feed</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=fanout+on+write+vs+fanout+on+read">Fan-out on write vs read</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.infoq.com/presentations/Twitter-Timeline-Scalability/">Twitter timelines at scale (InfoQ talk)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson">Facebook TAO: the social graph store</a></li>
+          <li><a target="_blank" rel="noopener" href="https://redis.io/docs/latest/develop/data-types/">Redis: lists and sorted sets</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="chapter-10.html"><span class="num">← PREVIOUS</span><h3>Ch. 10 · Notification system</h3></a>
+        <a class="card" href="chapter-12.html" style="text-align:right"><span class="num">NEXT →</span><h3>Ch. 12 · Chat system</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/chapter-11.js?v=1"></script>
+</body>
+</html>

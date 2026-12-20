@@ -15,6 +15,8 @@ Open `index.html` in a browser. No build step, no dependencies. Progress and qui
 - `chapter-8.html` – Design a URL shortener (8 lessons, 8 labs, flashcards, quiz)
 - `chapter-9.html` – Design a web crawler (7 lessons, 6 labs, flashcards, quiz)
 - `chapter-10.html` – Design a notification system (7 lessons, 6 labs, flashcards, quiz)
+- `chapter-11.html` – Design a news feed system (6 lessons, 6 labs, flashcards, quiz)
+- `chapter-12.html` – Design a chat system (7 lessons, 7 labs, flashcards, quiz)
 - `assets/` – shared styles and scripts
 
 ## Mobile & offline (PWA)
