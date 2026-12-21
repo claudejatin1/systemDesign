@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notes · Interview prep playbook · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .pf { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
+  .pf button { text-align: left; }
+  .tbox { display: flex; height: 38px; border-radius: 8px; overflow: hidden; margin-top: 10px; font-size: 11.5px; }
+  .tbox div { display: flex; align-items: center; justify-content: center; color: #fff; padding: 0 4px; text-align: center; transition: filter .2s; }
+  .tbox div.now { filter: brightness(1.25); outline: 3px solid var(--text); outline-offset: -3px; }
+  textarea.star { width: 100%; min-height: 56px; font: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--border); padding: 8px; background: var(--surface); color: var(--text); }
+  .offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .offers label { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 3px; margin: 4px 0; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Interview prep</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">NOTES · INTERVIEW PREP</span>
+      <h1>Interview prep playbook</h1>
+      <p>Knowing system design is one part of getting the offer. This page covers the rest of the journey: planning your prep time, resumes, getting referrals, online assessments, coding patterns, the 45-minute coding round, behavioural stories, design rounds and comparing offers. The topic map follows the open-source <a target="_blank" rel="noopener" href="https://jugaldb.github.io/faang-interview-prep/">FAANG Interview Prep</a> guide (CC BY 4.0), which has company-specific detail and dates. These notes are a condensed rewrite.</p>
+      <div class="row"><span class="tag">⏱ ~60 min</span><span class="tag">8 lessons</span><span class="tag">6 labs</span><span class="tag">Topics from FAANG Interview Prep</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Plan your prep">
+      <h2><span class="n">01</span>Pick a track and a weekly budget</h2>
+<p>Start by knowing which track you're on: <b>internship</b>, <b>new grad</b>, or <b>experienced</b> (a few years in). Hiring seasons for interns and new grads open months before the start date, so apply early and prepare in parallel rather than waiting until you feel “ready”.</p>
+      <p>Then split your weekly hours. Coding practice takes the biggest share for most people, but applications, outreach, behavioural stories and design (if your level needs it) all need regular slots.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Build your week</div>
+        <div class="lab-body">
+          <div class="row"><select class="txt" id="plTrack"><option value="intern">Internship</option><option value="grad">New grad</option><option value="exp">Experienced (1–3 yrs)</option></select><label class="ctl">Hours per week <input type="range" id="plH" min="5" max="30" value="10"> <b id="plHV"></b></label><label class="ctl"><input type="checkbox" id="plSoon"> Interview in under 4 weeks</label></div>
+          <div id="plBars" style="margin-top:10px"></div>
+          <div class="step-note" id="plNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 8</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Resume and outreach">
+      <h2><span class="n">02</span>Getting the interview</h2>
+<div class="two">
+        <div class="pane"><h4>Resume rules</h4><ul><li>One page, single column, plain fonts: applicant tracking systems (ATS) parse it before a human reads it.</li><li>Every bullet: <b>what you did + how + measurable result</b>. “Cut API latency 40% by adding a Redis cache” beats “worked on caching”.</li><li>Start bullets with strong verbs; no “responsible for”.</li><li>Mirror the job post's keywords honestly in your skills and top bullets.</li><li>Students: education near the top; experienced: experience first.</li><li>Proofread; export to PDF; name it sensibly.</li></ul></div>
+        <div class="pane"><h4>Outreach and referrals</h4><ul><li>A referral moves you to the front of the queue far more often than a cold application.</li><li>Find engineers or recruiters on the team you want; send a <b>short, specific</b> note: who you are, the exact role (link/ID), one line of proof, a clear ask.</li><li>Make referring easy: attach your resume and a two-line blurb they can paste.</li><li>Follow up once after about a week, and track everything in a spreadsheet.</li><li>Polish LinkedIn: clear headline, skills, and a few projects. Recruiters search by keywords.</li></ul></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Bullet upgrader</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Action verb<input class="txt" id="buV" value="Reduced"></label>
+            <label>What<input class="txt" id="buW" value="checkout page load time"></label>
+            <label>Result (number)<input class="txt" id="buR" value="by 38%"></label>
+            <label>How<input class="txt" id="buH" value="lazy-loading images and caching API responses in Redis"></label>
+          </div>
+          <div class="work" id="buOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 8</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Online assessments">
+      <h2><span class="n">03</span>Timed coding tests</h2>
+<p>An online assessment (OA) is usually 60–90 minutes of auto-graded coding problems on a platform like HackerRank, CodeSignal or Codility. Hidden test cases decide your score, often with partial credit.</p>
+      <ul>
+        <li><b>Read the constraints first.</b> The input size tells you the complexity you need.</li>
+        <li>Submit a correct brute force early if partial credit exists, then optimise.</li>
+        <li>Test edge cases yourself: empty input, one element, duplicates, negative numbers, maximum size.</li>
+        <li>Know your language's fast input/output and standard library cold.</li>
+        <li>Budget time per question; don't sink 60 minutes into one.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · From constraints to complexity</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Largest n <input type="range" id="cxN" min="1" max="9" step="0.1" value="5"> <b id="cxNV"></b></label></div>
+          <div class="work" id="cxOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 8</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Coding patterns">
+      <h2><span class="n">04</span>Recognise the pattern, then solve</h2>
+<p>Most interview problems are variations on about twenty patterns. Learn to spot the signal in the problem statement.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Pattern finder</div>
+        <div class="lab-body">
+          <p class="readout">What does your problem look like?</p>
+          <div class="pf" id="pfBox"></div>
+          <div class="step-note" id="pfNote">Pick the clue that matches.</div>
+        </div>
+      </div>
+      <p><b>How to practise:</b> one pattern at a time; time-box each problem (about 25–30 minutes before reading a hint); re-solve old problems after a few days without looking; log every problem with the pattern and the mistake you made; do regular timed mocks.</p>
+      <div class="section-foot"><span class="readout">Lesson 4 of 8</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="The 45-minute coding round">
+      <h2><span class="n">05</span>What to do, minute by minute</h2>
+<p>Interviewers score how you think, communicate, code and test, not just whether the final answer passes. A reliable shape:</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Interview clock</div>
+        <div class="lab-body">
+          <div class="tbox" id="ivBox"></div>
+          <div class="row" style="margin-top:8px"><button class="btn primary" id="ivStart">▶ Start (1 sec = 1 min)</button><button class="btn" id="ivReset">Reset</button><span class="readout" id="ivClock"></span></div>
+          <div class="step-note" id="ivNote">Each block shows what to do and say.</div>
+        </div>
+      </div>
+      <p>If you're stuck: say what you know, try a smaller example, ask whether a brute force is acceptable as a starting point. If time runs low: name the bug or the missing case out loud rather than going silent.</p>
+      <div class="section-foot"><span class="readout">Lesson 5 of 8</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s6" data-title="Behavioural interviews">
+      <h2><span class="n">06</span>Stories that show who you are</h2>
+<p>The behavioural round often decides the offer and the level. Interviewers look for evidence of ownership, handling ambiguity, perseverance, resolving conflict, helping others, learning from feedback and clear communication. Prepare a <b>story bank</b>: six to eight real stories you can adapt to many questions.</p>
+      <p>Use <b>STAR</b>: <b>Situation</b> (brief context), <b>Task</b> (your responsibility), <b>Action</b> (what <i>you</i> did, the longest part), <b>Result</b> (numbers, plus what you learned). Aim for two to three minutes. Say “I”, not “we”; credit others, never blame.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · STAR story builder</div>
+        <div class="lab-body">
+          <div class="row"><select class="txt" id="stQ"><option>Tell me about a time you disagreed with a teammate.</option><option>Tell me about a project with unclear requirements.</option><option>Tell me about a mistake you made.</option><option>Tell me about something you did that nobody asked you to.</option><option>Tell me about critical feedback you received.</option></select></div>
+          <div class="calc-grid" style="margin-top:8px">
+            <label>Situation<textarea class="star" id="stS" placeholder="Where, when, who (1–2 sentences)"></textarea></label>
+            <label>Task<textarea class="star" id="stT" placeholder="What you were responsible for"></textarea></label>
+            <label>Action<textarea class="star" id="stA" placeholder="What YOU did, step by step"></textarea></label>
+            <label>Result<textarea class="star" id="stR" placeholder="Outcome with numbers + what you learned"></textarea></label>
+          </div>
+          <div class="step-note" id="stNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 8</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s7" data-title="Design rounds">
+      <h2><span class="n">07</span>Which design interview will you get?</h2>
+<table class="cmp">
+        <tr><th>Round</th><th>You produce</th><th>Prepare with</th></tr>
+        <tr><td>High-level system design</td><td>Requirements, API, components, data model, trade-offs</td><td><a href="chapter-3.html">Chapter 3</a> framework + Chapters 4–15</td></tr>
+        <tr><td>Product architecture</td><td>Same, with more API and client-server detail</td><td>Chapters 8, 11, 12</td></tr>
+        <tr><td>Low-level / object-oriented design</td><td>Classes, interfaces, key methods, some code</td><td><a href="notes-lld.html">LLD notes</a></td></tr>
+        <tr><td>Machine coding</td><td>A working, modular program in 1–2 hours, then a code review</td><td>LLD problems coded end to end</td></tr>
+        <tr><td>Project deep dive</td><td>Explain and defend something you built</td><td>One clear diagram and its trade-offs</td></tr>
+        <tr><td>Front-end / mobile design</td><td>Components, state, API, performance, offline</td><td>Client-side architecture resources</td></tr>
+      </table>
+      <p>Interns and many new grads get little or no system design. Check what your loop actually includes and spend time accordingly. A good universal step: prepare a deep dive on your best project, since it comes up at every level.</p>
+      <div class="section-foot"><span class="readout">Lesson 7 of 8</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s8" data-title="Offers">
+      <h2><span class="n">08</span>Understanding and comparing offers</h2>
+<ul>
+        <li><b>Base salary</b>: fixed, recurring, sets future raises.</li>
+        <li><b>Bonus</b>: a target percentage, not guaranteed.</li>
+        <li><b>Equity (RSUs)</b>: shares that vest over (usually) four years; value moves with the share price. Vesting schedules differ: even yearly, front-loaded or back-loaded.</li>
+        <li><b>Sign-on bonus</b>: one-time, often the easiest thing to negotiate; may need repaying if you leave early.</li>
+        <li><b>Level</b> matters more than any single number: it sets the band for everything else.</li>
+      </ul>
+      <p>Negotiate politely and with evidence: competing offers and market data. Ask, don't demand, and get the final offer in writing.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Compare two offers year by year</div>
+        <div class="lab-body">
+          <div class="offers" id="ofBox"></div>
+          <div id="ofBars" style="margin-top:10px"></div>
+          <div class="work" id="ofOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 8 of 8</span><button class="btn mark-done" data-sec="s8">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Stage</th><th>Do this</th></tr>
+        <tr><td>Plan</td><td>Know your track; apply early; fixed weekly hours</td></tr>
+        <tr><td>Resume</td><td>One page, ATS-friendly; verb + what + how + number</td></tr>
+        <tr><td>Outreach</td><td>Short, specific referral asks; follow up once; track it</td></tr>
+        <tr><td>OA</td><td>Constraints → complexity; brute force first; test edges</td></tr>
+        <tr><td>Coding</td><td>Learn patterns; time-box; re-solve; mock</td></tr>
+        <tr><td>45-min round</td><td>Clarify → examples → approach → code → test, talking throughout</td></tr>
+        <tr><td>Behavioural</td><td>6–8 STAR stories, “I” not “we”, numbers in results</td></tr>
+        <tr><td>Offers</td><td>Compare by year and level; negotiate with evidence</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=mock+coding+interview+faang">Mock coding interviews</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=star+method+behavioral+interview">STAR method for behavioural interviews</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://jugaldb.github.io/faang-interview-prep/">FAANG Interview Prep (guide)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.techinterviewhandbook.org/">Tech Interview Handbook</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.levels.fyi/">Levels.fyi (compensation data)</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="notes-lld.html"><span class="num">← PREVIOUS</span><h3>Notes · Low-level design</h3></a>
+        <a class="card" href="index.html" style="text-align:right"><span class="num">NEXT →</span><h3>⌂ Back to home</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/notes-interview-prep.js?v=1"></script>
+</body>
+</html>

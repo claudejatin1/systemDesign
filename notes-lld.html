@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notes · Low-level design (object-oriented design) · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .pat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  .pat-grid .pane { padding: 10px 12px; }
+  .pat-grid .pane h4 { margin: 0 0 4px; font-size: 14px; }
+  .pat-grid .pane p { margin: 0; font-size: 13px; }
+  .scen { font-size: 16px; font-weight: 600; margin: 6px 0 10px; }
+  .probs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .probs .pane { cursor: pointer; }
+  .probs .pane.on { border-color: var(--accent); }
+  .lane2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Low-level design</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">NOTES · LOW-LEVEL DESIGN</span>
+      <h1>Low-level design (object-oriented design)</h1>
+      <p>System design draws boxes; low-level design fills one box with classes, interfaces and methods. This page covers object-oriented basics, design principles, the classic design patterns, UML, concurrency, and a repeatable way to answer LLD interview problems. The topic map follows <a target="_blank" rel="noopener" href="https://github.com/ashishps1/awesome-low-level-design">awesome-low-level-design</a>; explanations and code here are original.</p>
+      <div class="row"><span class="tag">⏱ ~75 min</span><span class="tag">8 lessons</span><span class="tag">5 labs</span><span class="tag">Topics from awesome-low-level-design</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="OOP fundamentals">
+      <h2><span class="n">01</span>Classes, objects and the four pillars</h2>
+<p>A <b>class</b> is a blueprint (fields + methods); an <b>object</b> is one instance of it. <b>Enums</b> model a fixed set of values (<code>VehicleSize.SMALL</code>), and <b>interfaces</b> describe what something can do without saying how.</p>
+      <table class="cmp">
+        <tr><th>Pillar</th><th>In one line</th><th>Example</th></tr>
+        <tr><td>Encapsulation</td><td>Keep state private; expose behaviour through methods</td><td><code>account.deposit(50)</code> instead of <code>account.balance += 50</code></td></tr>
+        <tr><td>Abstraction</td><td>Show what matters, hide how it works</td><td><code>PaymentGateway.charge()</code> hides bank APIs</td></tr>
+        <tr><td>Inheritance</td><td>A subclass reuses and extends a parent</td><td><code>Truck extends Vehicle</code></td></tr>
+        <tr><td>Polymorphism</td><td>One call, many behaviours, chosen at runtime (overriding) or compile time (overloading)</td><td><code>shape.area()</code> for Circle or Square</td></tr>
+      </table>
+      <pre class="code">interface Shape { double area(); }
+
+class Circle implements Shape {
+  private final double r;                 // encapsulated
+  Circle(double r) { this.r = r; }
+  public double area() { return Math.PI * r * r; }
+}
+
+class Square implements Shape {
+  private final double side;
+  Square(double side) { this.side = side; }
+  public double area() { return side * side; }
+}
+
+double total(List&lt;Shape&gt; shapes) {      // polymorphism: no type checks needed
+  return shapes.stream().mapToDouble(Shape::area).sum();
+}</pre>
+      <div class="section-foot"><span class="readout">Lesson 1 of 8</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Class relationships">
+      <h2><span class="n">02</span>Association, aggregation, composition, dependency</h2>
+<table class="cmp">
+        <tr><th>Relationship</th><th>Meaning</th><th>Lifetime</th><th>Example</th><th>UML</th></tr>
+        <tr><td>Association</td><td>“knows about / uses” as a field</td><td>Independent</td><td>Teacher ↔ Student</td><td>plain line</td></tr>
+        <tr><td>Aggregation</td><td>“has-a”, parts can exist alone</td><td>Parts outlive the whole</td><td>Team has Players</td><td>hollow diamond ◇</td></tr>
+        <tr><td>Composition</td><td>“owns”, parts die with the whole</td><td>Tied together</td><td>House owns Rooms</td><td>filled diamond ◆</td></tr>
+        <tr><td>Dependency</td><td>Uses temporarily (parameter, local)</td><td>Momentary</td><td>Printer.print(Document)</td><td>dashed arrow</td></tr>
+        <tr><td>Inheritance</td><td>“is-a”</td><td>–</td><td>Car is a Vehicle</td><td>hollow triangle ▷</td></tr>
+      </table>
+      <p>Rule of thumb: <b>favour composition over inheritance</b>. Deep inheritance trees are rigid; composing small objects is easier to change and test.</p>
+      <div class="section-foot"><span class="readout">Lesson 2 of 8</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Design principles">
+      <h2><span class="n">03</span>DRY, KISS, YAGNI and SOLID</h2>
+<div class="pat-grid">
+        <div class="pane"><h4>DRY</h4><p>Don't repeat yourself: each piece of knowledge lives in one place.</p></div>
+        <div class="pane"><h4>KISS</h4><p>Keep it simple: the plainest design that works wins.</p></div>
+        <div class="pane"><h4>YAGNI</h4><p>You aren't gonna need it: don't build for imagined futures.</p></div>
+      </div>
+      <table class="cmp" style="margin-top:12px">
+        <tr><th>SOLID</th><th>Rule</th><th>Smell when broken</th></tr>
+        <tr><td><b>S</b>ingle responsibility</td><td>A class has one reason to change</td><td><code>Invoice</code> that also prints and emails itself</td></tr>
+        <tr><td><b>O</b>pen/closed</td><td>Open to extension, closed to modification</td><td>Adding a payment type means editing a giant <code>switch</code></td></tr>
+        <tr><td><b>L</b>iskov substitution</td><td>Subtypes must work wherever the parent works</td><td><code>Penguin extends Bird</code> throws in <code>fly()</code></td></tr>
+        <tr><td><b>I</b>nterface segregation</td><td>Many small interfaces beat one fat one</td><td>A <code>Printer</code> forced to implement <code>fax()</code></td></tr>
+        <tr><td><b>D</b>ependency inversion</td><td>Depend on abstractions, not concrete classes</td><td><code>OrderService</code> does <code>new MySqlRepo()</code> internally</td></tr>
+      </table>
+      <div class="lab">
+        <div class="lab-head">Lab · Spot the broken principle</div>
+        <div class="lab-body">
+          <pre class="code" id="soCode"></pre>
+          <div class="row" id="soOpts"></div>
+          <div class="step-note" id="soNote"></div>
+          <div class="row" style="margin-top:8px"><span class="score" id="soScore"></span><button class="btn" id="soNext">Next snippet →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 8</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Design patterns">
+      <h2><span class="n">04</span>The classic catalogue</h2>
+<p>Patterns are named, reusable solutions to recurring design problems. Three families:</p>
+      <h4>Creational: how objects are made</h4>
+      <div class="pat-grid">
+        <div class="pane"><h4>Singleton</h4><p>Exactly one instance, globally reachable (config, logger). Beware hidden global state.</p></div>
+        <div class="pane"><h4>Factory method</h4><p>A method decides which subclass to create (<code>NotificationFactory.create("sms")</code>).</p></div>
+        <div class="pane"><h4>Abstract factory</h4><p>Creates families of related objects (dark-theme button + dark-theme dialog).</p></div>
+        <div class="pane"><h4>Builder</h4><p>Builds complex objects step by step (<code>Pizza.builder().size(L).cheese().build()</code>).</p></div>
+        <div class="pane"><h4>Prototype</h4><p>Create new objects by cloning an existing one.</p></div>
+      </div>
+      <h4>Structural: how objects fit together</h4>
+      <div class="pat-grid">
+        <div class="pane"><h4>Adapter</h4><p>Makes an incompatible interface fit (wrap an old payment SDK).</p></div>
+        <div class="pane"><h4>Decorator</h4><p>Adds behaviour by wrapping (coffee + milk + syrup, each a wrapper).</p></div>
+        <div class="pane"><h4>Facade</h4><p>One simple front for a messy subsystem (<code>HomeTheater.watchMovie()</code>).</p></div>
+        <div class="pane"><h4>Proxy</h4><p>Stand-in that controls access (lazy loading, caching, auth checks).</p></div>
+        <div class="pane"><h4>Composite</h4><p>Treat a tree of objects like one object (files and folders).</p></div>
+        <div class="pane"><h4>Bridge</h4><p>Split abstraction from implementation so both vary (shape × renderer).</p></div>
+        <div class="pane"><h4>Flyweight</h4><p>Share common state among many small objects (characters in an editor).</p></div>
+      </div>
+      <h4>Behavioural: how objects talk</h4>
+      <div class="pat-grid">
+        <div class="pane"><h4>Strategy</h4><p>Swap algorithms at runtime (pricing, routing, payment methods).</p></div>
+        <div class="pane"><h4>Observer</h4><p>Subscribers get notified of changes (stock price → apps).</p></div>
+        <div class="pane"><h4>State</h4><p>Behaviour changes with internal state (vending machine: idle, has-coin, dispensing).</p></div>
+        <div class="pane"><h4>Command</h4><p>Wrap a request as an object: queue it, log it, undo it.</p></div>
+        <div class="pane"><h4>Chain of responsibility</h4><p>Pass a request along handlers until one deals with it (ATM note dispenser, log levels).</p></div>
+        <div class="pane"><h4>Template method</h4><p>Base class fixes the steps; subclasses fill some in.</p></div>
+        <div class="pane"><h4>Iterator</h4><p>Walk a collection without exposing its internals.</p></div>
+        <div class="pane"><h4>Mediator</h4><p>Objects talk through a hub instead of each other (air-traffic control).</p></div>
+        <div class="pane"><h4>Memento</h4><p>Snapshot and restore state (undo).</p></div>
+        <div class="pane"><h4>Visitor</h4><p>Add operations to a class hierarchy without editing it.</p></div>
+      </div>
+      <pre class="code">// Strategy: swap the pricing rule without touching Checkout
+interface PricingStrategy { double price(double base); }
+class Regular implements PricingStrategy { public double price(double b) { return b; } }
+class Festive implements PricingStrategy { public double price(double b) { return b * 0.8; } }
+
+class Checkout {
+  private PricingStrategy strategy;
+  Checkout(PricingStrategy s) { strategy = s; }
+  void setStrategy(PricingStrategy s) { strategy = s; }
+  double total(double base) { return strategy.price(base); }
+}</pre>
+      <div class="lab">
+        <div class="lab-head">Lab · Which pattern fits?</div>
+        <div class="lab-body">
+          <div class="scen" id="ptScen"></div>
+          <div class="row" id="ptOpts"></div>
+          <div class="step-note" id="ptNote"></div>
+          <div class="row" style="margin-top:8px"><span class="score" id="ptScore"></span><button class="btn" id="ptNext">Next →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 8</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="UML in five minutes">
+      <h2><span class="n">05</span>The diagrams interviewers expect</h2>
+<table class="cmp">
+        <tr><th>Diagram</th><th>Shows</th><th>Use it to</th></tr>
+        <tr><td>Class diagram</td><td>Classes, fields, methods, relationships</td><td>The core of every LLD answer</td></tr>
+        <tr><td>Use case diagram</td><td>Actors and what they can do</td><td>Agree on scope at the start</td></tr>
+        <tr><td>Sequence diagram</td><td>Messages between objects over time</td><td>Walk through one flow (e.g. “park a car”)</td></tr>
+        <tr><td>Activity diagram</td><td>Steps and decisions in a workflow</td><td>Explain a process with branches</td></tr>
+        <tr><td>State machine diagram</td><td>States and transitions</td><td>Elevators, orders, vending machines</td></tr>
+      </table>
+      <p>Class box notation: <code>+</code> public, <code>-</code> private, <code>#</code> protected; <code>name: Type</code> for fields and <code>method(arg: Type): Return</code> for methods.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · A vending machine as a state machine</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="vmCoin">Insert coin</button><button class="btn" id="vmPick">Select item</button><button class="btn" id="vmRefund">Refund</button><button class="btn" id="vmEmpty">Empty the stock</button></div>
+          <svg id="vmSvg" viewBox="0 0 640 170" style="margin-top:8px"></svg>
+          <div class="step-note" id="vmNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 8</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s6" data-title="Concurrency basics">
+      <h2><span class="n">06</span>Threads, races and locks</h2>
+<div class="two">
+        <div class="pane"><h4>Concurrency vs parallelism</h4><p><b>Concurrency</b> is dealing with many tasks at once (interleaving). <b>Parallelism</b> is doing many at the same instant on multiple cores.</p></div>
+        <div class="pane"><h4>Process vs thread</h4><p>A process has its own memory. Threads live inside a process and share its memory, which makes them cheap but dangerous.</p></div>
+      </div>
+      <ul>
+        <li><b>Race condition</b>: the result depends on timing, e.g. two threads doing <code>count++</code> (read, add, write) and one update vanishes. The code that touches shared state is the <b>critical section</b>.</li>
+        <li><b>Mutex</b>: one thread at a time. <b>Semaphore</b>: up to N at a time. <b>Condition variable</b>: wait until something becomes true. <b>Compare-and-swap</b>: lock-free atomic update.</li>
+        <li><b>Deadlock</b>: threads wait on each other forever (A holds lock 1, wants 2; B holds 2, wants 1). Prevent it by always taking locks in the same order, or with timeouts (try-lock).</li>
+        <li><b>Livelock</b>: threads keep reacting to each other and make no progress.</li>
+        <li>Common patterns: <b>producer-consumer</b> (blocking queue), <b>thread pool</b>, <b>reader-writer lock</b>.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Two threads, one counter</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl"><input type="checkbox" id="rcLock"> Use a mutex</label><button class="btn primary" id="rcRun">▶ Each thread adds 1,000</button></div>
+          <div class="kpis"><div class="kpi"><b id="rcExp">2000</b><span>expected</span></div><div class="kpi"><b id="rcGot">–</b><span>actual</span></div><div class="kpi"><b id="rcLost">–</b><span>lost updates</span></div></div>
+          <div class="log" id="rcLog" style="height:100px"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 8</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s7" data-title="Answering an LLD problem">
+      <h2><span class="n">07</span>A repeatable approach, and a worked example</h2>
+<ol>
+        <li><b>Clarify requirements</b> (3–5 min): what must it do, which actors, what's out of scope.</li>
+        <li><b>Find the core objects</b>: the nouns become classes, the verbs become methods.</li>
+        <li><b>Draw the class diagram</b>: fields, key methods, relationships, enums for fixed sets.</li>
+        <li><b>Walk one flow</b> with a sequence of calls to prove the design works.</li>
+        <li><b>Apply patterns where they earn their keep</b> (Strategy for pricing, State for lifecycles, Observer for notifications, Singleton for the one manager).</li>
+        <li><b>Handle concurrency and edge cases</b>: two users grabbing the last spot or seat.</li>
+        <li><b>Code the core</b> if asked, keeping classes small and testable.</li>
+      </ol>
+      <h4>Worked example: a parking lot</h4>
+      <pre class="code">enum SpotSize { SMALL, MEDIUM, LARGE }
+enum VehicleType { BIKE, CAR, TRUCK }
+
+abstract class Vehicle { String plate; abstract SpotSize needs(); }
+class Car extends Vehicle { SpotSize needs() { return SpotSize.MEDIUM; } }
+
+class Spot {
+  final String id; final SpotSize size; private Vehicle parked;
+  synchronized boolean tryPark(Vehicle v) {        // avoid two cars, one spot
+    if (parked != null || v.needs().ordinal() &gt; size.ordinal()) return false;
+    parked = v; return true;
+  }
+  synchronized void free() { parked = null; }
+}
+
+class Level { List&lt;Spot&gt; spots; Optional&lt;Spot&gt; park(Vehicle v) { /* first spot whose tryPark succeeds */ } }
+
+class Ticket { String id; Vehicle vehicle; Spot spot; Instant entry; }
+
+interface FeeStrategy { Money fee(Ticket t, Instant exit); }   // hourly, flat, weekend…
+
+class ParkingLot {                                   // one per site: Singleton or injected
+  List&lt;Level&gt; levels; FeeStrategy fees;
+  Ticket enter(Vehicle v) { /* find a spot on any level, issue ticket */ }
+  Money exit(Ticket t) { t.spot.free(); return fees.fee(t, Instant.now()); }
+}</pre>
+      <div class="section-foot"><span class="readout">Lesson 7 of 8</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s8" data-title="Practice problems">
+      <h2><span class="n">08</span>Classic LLD problems, with what to focus on</h2>
+<p>Click a problem to see its core classes, the patterns that fit, and the tricky part interviewers probe.</p>
+      <div class="probs" id="prGrid"></div>
+      <div class="step-note" id="prNote">Pick a problem.</div>
+      <div class="section-foot"><span class="readout">Lesson 8 of 8</span><button class="btn mark-done" data-sec="s8">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Topic</th><th>Remember</th></tr>
+        <tr><td>Pillars</td><td>Encapsulation, abstraction, inheritance, polymorphism</td></tr>
+        <tr><td>Relationships</td><td>Association, aggregation ◇, composition ◆, dependency, inheritance</td></tr>
+        <tr><td>Principles</td><td>DRY, KISS, YAGNI, SOLID; composition over inheritance</td></tr>
+        <tr><td>Creational</td><td>Singleton, factory, abstract factory, builder, prototype</td></tr>
+        <tr><td>Structural</td><td>Adapter, decorator, facade, proxy, composite, bridge, flyweight</td></tr>
+        <tr><td>Behavioural</td><td>Strategy, observer, state, command, chain, template, iterator…</td></tr>
+        <tr><td>Concurrency</td><td>Races, mutex/semaphore, deadlock ordering, producer-consumer</td></tr>
+        <tr><td>Interview flow</td><td>Requirements → objects → class diagram → flow → patterns → concurrency → code</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=low+level+design+interview+parking+lot">Low-level design interview walkthrough</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=design+patterns+explained+gang+of+four">Design patterns explained</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://github.com/ashishps1/awesome-low-level-design">awesome-low-level-design (GitHub)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://refactoring.guru/design-patterns">Refactoring.Guru: design patterns</a></li>
+          <li><a target="_blank" rel="noopener" href="https://docs.oracle.com/javase/tutorial/essential/concurrency/">Java tutorial: concurrency</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="notes-fundamentals.html"><span class="num">← PREVIOUS</span><h3>Notes · Fundamentals</h3></a>
+        <a class="card" href="notes-interview-prep.html" style="text-align:right"><span class="num">NEXT →</span><h3>Notes · Interview prep playbook</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/notes-lld.js?v=1"></script>
+</body>
+</html>

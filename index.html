@@ -89,8 +89,14 @@
   <div class="grid" id="chapterGrid"></div>
 </section>
 
+<section class="section-wrap" id="notes">
+  <h2>Notes</h2>
+  <p class="sub">Interactive study notes built from three open-source guides, rewritten in plain words with labs, flashcards and quizzes.</p>
+  <div class="grid" id="notesGrid"></div>
+</section>
+
 <footer>
-  Study notes written in original words, using the book's chapter structure as a reference. Get the book for the full material.<br>
+  Study notes written in original words, using the book's chapter structure as a reference. Get the book for the full material.<br>Notes pages draw on the <a href="https://github.com/donnemartin/system-design-primer" target="_blank" rel="noopener">System Design Primer</a>, <a href="https://github.com/ashishps1/awesome-low-level-design" target="_blank" rel="noopener">awesome-low-level-design</a> and <a href="https://jugaldb.github.io/faang-interview-prep/" target="_blank" rel="noopener">FAANG Interview Prep</a>.<br>
   <button class="btn" id="resetBtn" style="margin-top:12px">Reset my progress</button>
 </footer>
 
@@ -114,7 +120,23 @@ const CHAPTERS = [
   { n: 16, title: "The learning continues", blurb: "Where to go next: real-world architectures to study.", href: "chapter-16.html", sections: 5, labs: 4 }
 ];
 
+const NOTES = [
+  { id: "notes-fundamentals", title: "System design fundamentals", blurb: "CAP, consistency, availability, DNS, CDNs, load balancers, databases, caching strategies, queues and protocols.", source: "System Design Primer", sections: 10, labs: 4 },
+  { id: "notes-lld", title: "Low-level design", blurb: "OOP, SOLID, design patterns, UML, concurrency, and how to answer LLD problems like the parking lot.", source: "awesome-low-level-design", sections: 8, labs: 5 },
+  { id: "notes-interview-prep", title: "Interview prep playbook", blurb: "Prep plans, resumes, referrals, online assessments, coding patterns, behavioural stories and offers.", source: "FAANG Interview Prep", sections: 8, labs: 6 }
+];
+function renderNotes() {
+  const P = SD.Progress, g = document.getElementById("notesGrid");
+  g.innerHTML = NOTES.map(n => {
+    const pct = P.percent(n.id, n.sections), q = P.chapter(n.id).quiz;
+    return `<a class="card" href="${n.id}.html"><span class="num">NOTES · ${n.source.toUpperCase()}</span><h3>${n.title}</h3><p>${n.blurb}</p>
+      <div class="row">${pct === 100 ? '<span class="tag done">Completed</span>' : pct ? `<span class="tag live">${pct}% done</span>` : '<span class="tag live">Available</span>'}<span class="tag">${n.sections} sections · ${n.labs} labs · quiz</span>${q ? `<span class="tag done">Quiz ${q.score}/${q.total}</span>` : ""}</div>
+      <div class="meter"><i style="width:${pct}%"></i></div></a>`;
+  }).join("");
+}
+
 function render() {
+  renderNotes();
   const P = SD.Progress;
   const grid = document.getElementById("chapterGrid");
   grid.innerHTML = "";

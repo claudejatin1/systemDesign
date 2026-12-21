@@ -23,6 +23,12 @@ Open `index.html` in a browser. No build step, no dependencies. Progress and qui
 - `chapter-16.html` – The learning continues (patterns recap, mock interview generator, matching game, progress dashboard, reading list)
 - `assets/` – shared styles and scripts
 
+## Notes
+
+- `notes-fundamentals.html` – System design fundamentals (topics from the System Design Primer, rewritten)
+- `notes-lld.html` – Low-level design: OOP, SOLID, design patterns, UML, concurrency, LLD problems (topics from awesome-low-level-design)
+- `notes-interview-prep.html` – Interview prep playbook: plans, resume, outreach, OAs, coding patterns, behavioural, offers (topics from FAANG Interview Prep)
+
 ## Mobile & offline (PWA)
 
 The site is responsive and installable as an app (Add to Home Screen / Install). `sw.js` precaches every page so it works offline; bump `VERSION` in `sw.js` (and the `?v=` asset query strings) whenever files change.

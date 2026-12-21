@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notes · System design fundamentals · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .opt-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .verdict { font-size: 18px; font-weight: 700; margin-top: 8px; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>Fundamentals</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">NOTES · FUNDAMENTALS</span>
+      <h1>System design fundamentals</h1>
+      <p>A compact, interactive reference for the building blocks behind every design: trade-offs, consistency, availability, networking, databases, caching, queues and protocols. The topic list follows the open-source <a target="_blank" rel="noopener" href="https://github.com/donnemartin/system-design-primer">System Design Primer</a> (CC BY 4.0); the explanations here are written fresh.</p>
+      <div class="row"><span class="tag">⏱ ~70 min</span><span class="tag">10 lessons</span><span class="tag">4 labs</span><span class="tag">Topics from the System Design Primer</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Core trade-offs">
+      <h2><span class="n">01</span>Performance vs scalability, latency vs throughput</h2>
+<div class="two">
+        <div class="pane"><h4>Performance vs scalability</h4><p>A <b>performance</b> problem means the system is slow for one user. A <b>scalability</b> problem means it's fast for one user but slows down as load grows. A service is scalable if adding resources raises capacity roughly in proportion.</p></div>
+        <div class="pane"><h4>Latency vs throughput</h4><p><b>Latency</b> is how long one action takes. <b>Throughput</b> is how many actions finish per unit of time. Aim for the most throughput you can get while keeping latency acceptable. A highway analogy: latency is one car's trip time, throughput is cars per hour.</p></div>
+      </div>
+      <p>Most design choices trade one quality for another. Name the trade-off out loud in an interview: “this cache lowers latency but risks stale reads”.</p>
+      <div class="section-foot"><span class="readout">Lesson 1 of 10</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="CAP and consistency">
+      <h2><span class="n">02</span>Availability vs consistency</h2>
+<p>In a distributed system you get at most two of: <b>Consistency</b> (every read sees the latest write or an error), <b>Availability</b> (every request gets a non-error answer, maybe stale) and <b>Partition tolerance</b> (keeps working while the network drops messages). Networks <i>will</i> fail, so the real choice during a partition is:</p>
+      <div class="two">
+        <div class="pane"><h4>CP</h4><p>Refuse or time out rather than return stale data. Pick it when correctness is critical: balances, inventory, locks.</p></div>
+        <div class="pane"><h4>AP</h4><p>Answer with the best data you have, reconcile later. Pick it when uptime matters more than freshness: likes, feeds, shopping carts.</p></div>
+      </div>
+      <table class="cmp">
+        <tr><th>Consistency pattern</th><th>Behaviour after a write</th><th>Typical use</th></tr>
+        <tr><td>Weak</td><td>Reads may never see it; best effort</td><td>Live video, VoIP, multiplayer games</td></tr>
+        <tr><td>Eventual</td><td>Reads see it after a short delay; data replicates asynchronously</td><td>DNS, email, highly available stores</td></tr>
+        <tr><td>Strong</td><td>Reads see it immediately; replication is synchronous</td><td>File systems, relational DBs, transactions</td></tr>
+      </table>
+      <div class="section-foot"><span class="readout">Lesson 2 of 10</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Availability">
+      <h2><span class="n">03</span>Failover, replication and nines</h2>
+<div class="two">
+        <div class="pane"><h4>Active-passive failover</h4><p>A standby watches the active server's heartbeat and takes over its IP if the heartbeats stop. Downtime depends on whether the standby is “hot” (running) or “cold” (must boot).</p></div>
+        <div class="pane"><h4>Active-active failover</h4><p>All servers share the load. Clients or DNS must know about every server. Costs more hardware but no idle spare.</p></div>
+      </div>
+      <p>Failover adds hardware and complexity, and data written to the active node just before it fails can be lost if it hadn't replicated. <b>Replication</b> comes in primary-replica and primary-primary forms (more on that under databases).</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Components in sequence vs in parallel</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Component A availability <b id="avAV"></b><input type="range" id="avA" min="90" max="99.999" step="0.001" value="99.9"></label>
+            <label>Component B availability <b id="avBV"></b><input type="range" id="avB" min="90" max="99.999" step="0.001" value="99.9"></label>
+          </div>
+          <div class="work" id="avWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 10</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Networking edge">
+      <h2><span class="n">04</span>DNS, CDNs, load balancers and reverse proxies</h2>
+<div class="mini">
+        <div class="pane"><h4>DNS</h4><p>Turns names into IP addresses through a hierarchy of servers, with results cached by browsers, OS and resolvers for their TTL. Record types: <b>A</b> (name → IP), <b>CNAME</b> (name → name), <b>NS</b> (who's authoritative), <b>MX</b> (mail). Managed DNS can route by latency, weight or geography. Downsides: a small extra delay, cache staleness, and DDoS target risk.</p></div>
+        <div class="pane"><h4>CDN</h4><p>A global network of proxy servers serving content near users. <b>Push</b> CDNs: you upload content when it changes; good for small, rarely-changing sites. <b>Pull</b> CDNs: the edge fetches from your origin on the first request and caches it for a TTL; good for busy sites. Downsides: cost, stale content before TTL expires, and URLs must point at the CDN.</p></div>
+        <div class="pane"><h4>Load balancer</h4><p>Spreads requests across servers, removes unhealthy ones, can terminate TLS and keep session stickiness. <b>Layer 4</b> looks only at IPs and ports (fast). <b>Layer 7</b> reads the request (path, headers, cookies) and can route by content (smarter, more CPU). Use a pair (active-passive or active-active) so it isn't a single point of failure.</p></div>
+        <div class="pane"><h4>Reverse proxy</h4><p>A web server in front of your backends that hides them, adds TLS, compression, caching and static file serving. Even with one backend it helps. A load balancer is a reverse proxy that specifically spreads load across many backends. Examples: NGINX, HAProxy.</p></div>
+      </div>
+      <p><b>Horizontal scaling</b> (more machines) needs stateless servers: keep sessions in a shared store or cache. It adds complexity and pushes load onto downstream databases and caches.</p>
+      <div class="section-foot"><span class="readout">Lesson 4 of 10</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Application layer">
+      <h2><span class="n">05</span>Microservices and service discovery</h2>
+<p>Splitting the web tier from an application tier lets you scale them separately. Taken further, <b>microservices</b> are small, independently deployable services, each owning one business capability and its data, talking over well-defined APIs. You gain independent scaling and deploys; you pay in network calls, operational overhead and harder debugging.</p>
+      <p><b>Service discovery</b> (Consul, etcd, ZooKeeper) is how services find each other: instances register their address and health, and callers look them up instead of hard-coding hosts. These systems usually also offer a small key-value store for shared configuration.</p>
+      <div class="section-foot"><span class="readout">Lesson 5 of 10</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s6" data-title="Databases">
+      <h2><span class="n">06</span>Scaling relational databases, and NoSQL</h2>
+<table class="cmp">
+        <tr><th>Technique</th><th>Idea</th><th>Catch</th></tr>
+        <tr><td>Primary-replica</td><td>Primary takes writes; replicas copy it and serve reads</td><td>Replica lag; promoting a replica on failure needs logic</td></tr>
+        <tr><td>Primary-primary</td><td>Two primaries both accept writes and sync</td><td>Conflicts; usually loose consistency or slower writes</td></tr>
+        <tr><td>Federation</td><td>Split by function: users DB, products DB, forums DB</td><td>Joins across DBs happen in the app</td></tr>
+        <tr><td>Sharding</td><td>Split one dataset by key (e.g. user ID) across machines</td><td>Uneven shards, hot keys, cross-shard joins, rebalancing</td></tr>
+        <tr><td>Denormalization</td><td>Store redundant copies to avoid expensive joins</td><td>More writes; copies must stay in sync</td></tr>
+        <tr><td>SQL tuning</td><td>Indexes, right column types, fewer round trips, query plans</td><td>Measure first (EXPLAIN, slow query log)</td></tr>
+      </table>
+      <div class="mini" style="margin-top:12px">
+        <div class="pane"><h4>Key-value</h4><p>O(1) get/put by key. Caches, sessions. Redis, DynamoDB.</p></div>
+        <div class="pane"><h4>Document</h4><p>JSON-like documents queried by fields. Flexible schemas. MongoDB, CouchDB.</p></div>
+        <div class="pane"><h4>Wide-column</h4><p>Rows of column families, huge scale, time-ordered data. Cassandra, HBase, Bigtable.</p></div>
+        <div class="pane"><h4>Graph</h4><p>Nodes and edges, fast relationship traversal. Neo4j.</p></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · SQL or NoSQL?</div>
+        <div class="lab-body">
+          <p class="readout">Tick what's true for your data:</p>
+          <div class="opt-row" id="dbOpts"></div>
+          <div class="verdict" id="dbVerdict"></div>
+          <div class="step-note" id="dbWhy"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 6 of 10</span><button class="btn mark-done" data-sec="s6">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s7" data-title="Caching">
+      <h2><span class="n">07</span>Where to cache, and how to keep it fresh</h2>
+<p>Caches sit at every layer: the <b>client</b> (browser, app), the <b>CDN</b>, the <b>web server</b> / reverse proxy, the <b>database's own buffer</b>, and <b>application caches</b> like Redis or Memcached. In the app cache you can store raw <b>query results</b> (simple but hard to invalidate) or assembled <b>objects</b> (easier to invalidate, and can be built asynchronously).</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Four update strategies</div>
+        <div class="lab-body">
+          <div class="row" id="csPick"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="csRead">Read user 7</button><button class="btn" id="csWrite">Update user 7</button><button class="btn" id="csCrash">Cache node crashes</button><button class="btn" id="csReset">Reset</button></div>
+          <div class="kpis"><div class="kpi"><b id="csCache">–</b><span>cache value</span></div><div class="kpi"><b id="csDb">v1</b><span>database value</span></div><div class="kpi"><b id="csLat">0 ms</b><span>last request latency</span></div></div>
+          <div class="log" id="csLog"></div>
+          <div class="step-note" id="csNote"></div>
+        </div>
+      </div>
+      <p>Downsides of caching: keeping it consistent with the source of truth, and extra infrastructure to run.</p>
+      <div class="section-foot"><span class="readout">Lesson 7 of 10</span><button class="btn mark-done" data-sec="s7">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s8" data-title="Asynchronism">
+      <h2><span class="n">08</span>Queues, task queues and back pressure</h2>
+<p><b>Message queues</b> (Redis lists, RabbitMQ, Amazon SQS, Kafka) let a request hand off slow work and return immediately; workers process jobs later. The user sees “processing…” instead of waiting. <b>Task queues</b> (Celery and friends) run computationally heavy jobs with scheduling and retries.</p>
+      <p>When producers outpace consumers, queues grow without bound and memory runs out. <b>Back pressure</b> caps the queue: once it's full, new work is rejected (HTTP 503, “try later”) and clients retry with exponential backoff. Note: small, fast calculations are often better done inline, because queues add latency and complexity.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · A burst of jobs</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Workers <input type="range" id="bpW" min="1" max="8" value="2"> <b id="bpWV"></b></label><label class="ctl"><input type="checkbox" id="bpOn" checked> Back pressure (max 20 queued)</label><button class="btn primary" id="bpRun">▶ Send a burst</button></div>
+          <div class="queue" id="bpQ" style="margin-top:10px;flex-wrap:wrap"></div>
+          <div class="kpis"><div class="kpi"><b id="bpDone">0</b><span>processed</span></div><div class="kpi"><b id="bpRej">0</b><span>rejected (503, retry later)</span></div><div class="kpi"><b id="bpMax">0</b><span>max queue length</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 8 of 10</span><button class="btn mark-done" data-sec="s8">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s9" data-title="Communication">
+      <h2><span class="n">09</span>HTTP, TCP, UDP, RPC and REST</h2>
+<table class="cmp">
+        <tr><th>HTTP verb</th><th>Does</th><th>Idempotent?</th><th>Safe?</th></tr>
+        <tr><td>GET</td><td>Read a resource</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>POST</td><td>Create, or trigger a process</td><td>No</td><td>No</td></tr>
+        <tr><td>PUT</td><td>Create or replace</td><td>Yes</td><td>No</td></tr>
+        <tr><td>PATCH</td><td>Partially update</td><td>No</td><td>No</td></tr>
+        <tr><td>DELETE</td><td>Remove</td><td>Yes</td><td>No</td></tr>
+      </table>
+      <div class="two" style="margin-top:12px">
+        <div class="pane"><h4>TCP</h4><p>Connection-based, ordered, reliable: sequence numbers, checksums, acknowledgements and retransmission, plus flow and congestion control. Use it when every byte must arrive intact: web, databases, file transfer.</p></div>
+        <div class="pane"><h4>UDP</h4><p>Connectionless datagrams: no ordering or delivery guarantee, but lower latency and supports broadcast. Use it when late data is useless: voice, video calls, games, DNS lookups.</p></div>
+        <div class="pane"><h4>RPC</h4><p>Call a remote function as if it were local (gRPC, Thrift). Action-oriented, efficient binary formats; great for internal service-to-service calls. Tighter coupling between client and server.</p></div>
+        <div class="pane"><h4>REST</h4><p>Resources identified by URLs, manipulated with HTTP verbs, stateless, cacheable. Data-oriented and great for public APIs. Can need several calls to assemble one screen.</p></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 9 of 10</span><button class="btn mark-done" data-sec="s9">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s10" data-title="Security and approach">
+      <h2><span class="n">10</span>Security basics, and approaching an interview</h2>
+<ul>
+        <li>Encrypt <b>in transit</b> (TLS) and <b>at rest</b>.</li>
+        <li><b>Sanitize all input</b> to block cross-site scripting and SQL injection; use parameterized queries.</li>
+        <li>Follow the <b>principle of least privilege</b> for users, services and keys.</li>
+      </ul>
+      <p><b>A four-step approach</b> to any design question:</p>
+      <ol>
+        <li><b>Use cases, constraints, assumptions.</b> Who uses it, how many, read/write ratio, data size, latency needs.</li>
+        <li><b>High-level design.</b> Main components and how they connect.</li>
+        <li><b>Core components.</b> APIs, data model, key algorithms.</li>
+        <li><b>Scale it.</b> Find bottlenecks, then apply load balancing, caching, replication, sharding and queues, with the trade-offs.</li>
+      </ol>
+      <div class="section-foot"><span class="readout">Lesson 10 of 10</span><button class="btn mark-done" data-sec="s10">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Topic</th><th>Remember</th></tr>
+        <tr><td>CAP</td><td>Partitions happen: choose CP (correct) or AP (available)</td></tr>
+        <tr><td>Consistency</td><td>Weak, eventual, strong</td></tr>
+        <tr><td>Availability</td><td>Sequence multiplies down; parallel multiplies failures down</td></tr>
+        <tr><td>Load balancing</td><td>L4 = addresses, L7 = content-aware</td></tr>
+        <tr><td>CDN</td><td>Push for small static sites, pull for busy ones</td></tr>
+        <tr><td>Relational scaling</td><td>Replicas, federation, sharding, denormalization, tuning</td></tr>
+        <tr><td>NoSQL</td><td>Key-value, document, wide-column, graph</td></tr>
+        <tr><td>Cache updates</td><td>Cache-aside, write-through, write-behind, refresh-ahead</td></tr>
+        <tr><td>Queues</td><td>Decouple slow work; back pressure when full</td></tr>
+        <tr><td>Protocols</td><td>TCP reliable, UDP fast; RPC internal, REST public</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=cs75+scalability+lecture+harvard">Harvard CS75 scalability lecture</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=cap+theorem+explained+simply">CAP theorem explained</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://github.com/donnemartin/system-design-primer">The System Design Primer (GitHub)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://colin-scott.github.io/personal_website/research/interactive_latency.html">Latency numbers every programmer should know</a></li>
+          <li><a target="_blank" rel="noopener" href="https://owasp.org/www-project-top-ten/">OWASP Top 10</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="index.html#notes"><span class="num">← PREVIOUS</span><h3>⌂ All notes</h3></a>
+        <a class="card" href="notes-lld.html" style="text-align:right"><span class="num">NEXT →</span><h3>Notes · Low-level design</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/notes-fundamentals.js?v=1"></script>
+</body>
+</html>
