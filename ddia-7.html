@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 7 · Transactions · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 7</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 07 · PART II · DISTRIBUTED DATA</span>
+      <h1>Transactions</h1>
+      <p>A transaction groups several reads and writes into one logical unit that either fully succeeds or fully fails. It lets the application ignore whole classes of errors and concurrency bugs. But “transaction” and “isolation” mean different things in different databases, and the weaker levels allow subtle anomalies. This chapter maps them out.</p>
+      <div class="row"><span class="tag">⏱ ~60 min</span><span class="tag">5 lessons</span><span class="tag">4 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="What ACID means">
+      <h2><span class="n">01</span>Atomicity, consistency, isolation, durability</h2>
+<table class="cmp">
+        <tr><th>Letter</th><th>What it really promises</th></tr>
+        <tr><td><b>Atomicity</b></td><td>All or nothing: if anything fails part-way, every write in the transaction is undone. “Abortability” would be a better name.</td></tr>
+        <tr><td><b>Consistency</b></td><td>Your app's invariants (e.g. debits equal credits) hold. Mostly the app's job; the database helps with constraints.</td></tr>
+        <tr><td><b>Isolation</b></td><td>Concurrent transactions don't step on each other. Ideally serializable: as if run one at a time. In practice often weaker.</td></tr>
+        <tr><td><b>Durability</b></td><td>Committed data isn't lost: written to disk and/or replicated. No guarantee is absolute.</td></tr>
+      </table>
+      <p>Systems that don't offer this are sometimes described as BASE (basically available, soft state, eventual consistency). Single-object operations (atomic increment, compare-and-set) are useful but aren't full multi-object transactions. Retrying an aborted transaction is the main error-handling tool, but beware retries after a commit whose acknowledgement was lost, and retries during overload.</p>
+      <div class="section-foot"><span class="readout">Lesson 1 of 5</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Read committed and snapshots">
+      <h2><span class="n">02</span>Weak isolation levels you'll actually meet</h2>
+<p><b>Read committed</b> (a common default) prevents <b>dirty reads</b> (seeing another transaction's uncommitted writes) and <b>dirty writes</b> (overwriting another's uncommitted write). Row locks stop dirty writes; for reads, the database remembers the old committed value and serves it until the new one commits.</p>
+      <p>It still allows <b>read skew</b>: within one transaction you can read some data before and some after another transaction commits, and see a total that never existed. That breaks backups and long analytic queries.</p>
+      <p><b>Snapshot isolation</b> fixes this: each transaction reads from a consistent snapshot as of when it started. It's implemented with <b>multi-version concurrency control</b> (MVCC): rows carry versions tagged with the transaction that created or deleted them, and each transaction sees only versions committed before it began. Readers never block writers and writers never block readers.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Move money while someone reads balances</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="snRc">Read committed</button><button class="btn" id="snSi">Snapshot isolation (MVCC)</button><button class="btn primary" id="snRun">▶ Run</button></div>
+          <div class="log" id="snLog" style="height:170px"></div>
+          <div class="step-note" id="snNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 5</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Lost updates">
+      <h2><span class="n">03</span>Two read-modify-write cycles collide</h2>
+<p>A <b>lost update</b> happens when two transactions read a value, modify it, and write it back: the second write clobbers the first. Counters, JSON documents and wiki pages are classic victims. Fixes:</p>
+      <ul>
+        <li><b>Atomic write operations</b>: <code>UPDATE … SET likes = likes + 1</code>.</li>
+        <li><b>Explicit locking</b>: <code>SELECT … FOR UPDATE</code> before modifying.</li>
+        <li><b>Automatic detection</b>: some databases notice and abort one transaction under snapshot isolation.</li>
+        <li><b>Compare-and-set</b>: “update only if the value is still what I read”.</li>
+        <li>In replicated systems without a single leader, keep conflicting versions and merge (or use commutative operations).</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Two users like a post at the same time</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="luNaive">Read, add 1, write</button><button class="btn" id="luAtomic">Atomic increment</button><button class="btn" id="luCas">Compare-and-set with retry</button><button class="btn primary" id="luRun">▶ 100 concurrent likes</button></div>
+          <div class="kpis"><div class="kpi"><b>100</b><span>likes clicked</span></div><div class="kpi"><b id="luGot">–</b><span>likes stored</span></div><div class="kpi"><b id="luRetry">–</b><span>retries</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 5</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Write skew and phantoms">
+      <h2><span class="n">04</span>When two valid decisions add up to an invalid one</h2>
+<p><b>Write skew</b> generalises lost updates: two transactions read the same data, each makes a decision based on it, and each writes to <i>different</i> rows. Each write is fine alone, but together they break a rule. Snapshot isolation doesn't prevent it.</p>
+      <p>Example: a workspace must always keep at least one admin. Two admins each check “are there at least two admins?”, see yes, and each removes their own admin role. Now there are zero. Other examples: double-booking a meeting room, two players moving to the same square, spending the same balance twice.</p>
+      <p>A <b>phantom</b> is when a write in one transaction changes the result of a search in another. If the check is “no booking exists for this slot”, there's no row to lock. Options: lock the rows the check depends on with <code>FOR UPDATE</code> (if they exist), <b>materialise conflicts</b> by creating lockable rows for each slot, or use serializable isolation.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Two admins remove themselves at once</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="wsSi">Snapshot isolation</button><button class="btn" id="wsLock">SELECT … FOR UPDATE</button><button class="btn" id="wsSer">Serializable</button><button class="btn primary" id="wsRun">▶ Run</button></div>
+          <div class="log" id="wsLog" style="height:150px"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 5</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Serializability">
+      <h2><span class="n">05</span>Three ways to get the strongest isolation</h2>
+<table class="cmp">
+        <tr><th>Technique</th><th>How</th><th>Trade-off</th></tr>
+        <tr><td>Actual serial execution</td><td>Run transactions one at a time on one thread; data in memory; whole transaction sent as a stored procedure</td><td>Simple and correct; throughput limited to one CPU core per partition; transactions must be short</td></tr>
+        <tr><td>Two-phase locking (2PL)</td><td>Readers take shared locks, writers exclusive locks, all held until commit; predicate or index-range locks stop phantoms</td><td>Correct but slow; readers block writers and vice versa; deadlocks; unpredictable latency</td></tr>
+        <tr><td>Serializable snapshot isolation (SSI)</td><td>Optimistic: run on snapshots, track what each transaction read, abort at commit if a read became stale</td><td>Fast when contention is low; aborts rise under contention</td></tr>
+      </table>
+      <div class="lab">
+        <div class="lab-head">Lab · Which anomaly is it?</div>
+        <div class="lab-body">
+          <div class="scen" id="anQ"></div>
+          <div class="row" id="anOpts"></div>
+          <div class="step-note" id="anNote"></div>
+          <div class="row" style="margin-top:8px"><span class="score" id="anScore"></span><button class="btn" id="anNext">Next →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 5</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Anomaly</th><th>Read committed</th><th>Snapshot isolation</th><th>Serializable</th></tr>
+        <tr><td>Dirty read / write</td><td>Prevented</td><td>Prevented</td><td>Prevented</td></tr>
+        <tr><td>Read skew</td><td>Possible</td><td>Prevented</td><td>Prevented</td></tr>
+        <tr><td>Lost update</td><td>Possible</td><td>Sometimes detected</td><td>Prevented</td></tr>
+        <tr><td>Write skew / phantoms</td><td>Possible</td><td>Possible</td><td>Prevented</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=transaction+isolation+levels+explained">Database isolation levels explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=write+skew+serializable+snapshot+isolation">Write skew and serializable snapshot isolation</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/transaction-iso.html">PostgreSQL: transaction isolation</a></li>
+          <li><a target="_blank" rel="noopener" href="https://jepsen.io/consistency">Jepsen: consistency models</a></li>
+          <li><a target="_blank" rel="noopener" href="https://github.com/ept/hermitage">Hermitage: testing isolation levels</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-6.html"><span class="num">← PREVIOUS</span><h3>DDIA 6 · Partitioning</h3></a>
+        <a class="card" href="ddia-8.html" style="text-align:right"><span class="num">NEXT →</span><h3>DDIA 8 · The trouble with distributed systems</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-7.js?v=1"></script>
+</body>
+</html>

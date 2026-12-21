@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 9 · Consistency and consensus · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 9</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 09 · PART II · DISTRIBUTED DATA</span>
+      <h1>Consistency and consensus</h1>
+      <p>Given everything that can go wrong, how do we build systems that still give strong guarantees? The answer is to find useful abstractions and implement them once, carefully. The most important is consensus: getting several nodes to agree on something. This chapter climbs from linearizability through ordering to distributed transactions and consensus.</p>
+      <div class="row"><span class="tag">⏱ ~60 min</span><span class="tag">5 lessons</span><span class="tag">3 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Linearizability">
+      <h2><span class="n">01</span>Make it look like there's one copy</h2>
+<p>Most replicated databases are <b>eventually consistent</b>: if writes stop, replicas converge, but until then reads can return anything. <b>Linearizability</b> (strong consistency, atomic consistency) is the opposite: the system behaves as if there were a single copy of the data and every operation took effect atomically at some instant between its start and end. Once any read returns a new value, every later read must return that value or a newer one.</p>
+      <p>It's needed for leader election and locks (only one winner), uniqueness constraints (one account per username), and keeping two channels in sync (an uploaded file must be visible to the worker notified about it).</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Is this history linearizable?</div>
+        <div class="lab-body">
+          <div class="scen" id="lnQ"></div>
+          <div class="row" id="lnOpts"></div>
+          <div class="step-note" id="lnNote"></div>
+          <div class="row" style="margin-top:8px"><span class="score" id="lnScore"></span><button class="btn" id="lnNext">Next →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 5</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="The cost of linearizability">
+      <h2><span class="n">02</span>CAP, latency and who provides it</h2>
+<table class="cmp">
+        <tr><th>Replication method</th><th>Linearizable?</th></tr>
+        <tr><td>Single-leader</td><td>Potentially, if reads go to the leader (or synced followers) and the leader is truly unique</td></tr>
+        <tr><td>Consensus algorithms</td><td>Yes: that's what they're for (ZooKeeper, etcd)</td></tr>
+        <tr><td>Multi-leader</td><td>No</td></tr>
+        <tr><td>Leaderless (Dynamo-style)</td><td>Probably not, even with quorums, because of clock-based conflict resolution and timing races</td></tr>
+      </table>
+      <p>If the network splits, a linearizable system must make the minority side unavailable. That's the useful core of <b>CAP</b>: during a partition, choose consistency or availability. (CAP's narrow definitions make it less helpful beyond that.) Even without faults, linearizability is slow: response time depends on network delay, which is why many systems, even CPU memory, give it up for performance.</p>
+      <div class="section-foot"><span class="readout">Lesson 2 of 5</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Ordering and causality">
+      <h2><span class="n">03</span>What happened before what?</h2>
+<p><b>Causality</b> imposes an order: a question comes before its answer, a row must exist before it's updated. A <b>causally consistent</b> system respects that order; concurrent operations (neither knew of the other) can be in any order. Causal consistency is the strongest model that doesn't slow down under network delays or fail during partitions.</p>
+      <p>Tracking every dependency is expensive, so we use <b>sequence numbers</b>. A single leader can just count. Without one, <b>Lamport timestamps</b> work: each node keeps a counter; every message carries the counter; on receiving one, a node jumps its counter to the maximum it has seen, then adds one. Ordering by (counter, node ID) gives a total order consistent with causality.</p>
+      <p>But a total order only known after the fact isn't enough to enforce a constraint like a unique username right now: you'd have to know no other node is about to claim it. That needs <b>total order broadcast</b>: every node delivers the same messages in the same order, reliably. It's equivalent to consensus, and it's exactly what database replication and serializable transactions need.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Lamport clocks across three nodes</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" data-ev="A">Event on A</button><button class="btn" data-ev="B">Event on B</button><button class="btn" data-ev="C">Event on C</button><button class="btn" data-ev="AB">A → B message</button><button class="btn" data-ev="BC">B → C message</button><button class="btn" data-ev="CA">C → A message</button><button class="btn" id="lcReset">Reset</button></div>
+          <div class="lanes" id="lcLanes"></div>
+          <div class="step-note" id="lcNote">Click events. Each send carries the sender's counter; the receiver takes max(own, received) + 1.</div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 5</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Distributed transactions">
+      <h2><span class="n">04</span>Two-phase commit and its blocking problem</h2>
+<p>When a transaction spans several nodes, they must all commit or all abort. <b>Two-phase commit (2PC)</b> uses a <b>coordinator</b>:</p>
+      <ol>
+        <li><b>Prepare:</b> the coordinator asks every participant “can you commit?” A participant that says yes promises it will commit if asked, no matter what (it has written everything to disk).</li>
+        <li><b>Commit:</b> if all said yes, the coordinator writes its decision to its log (the point of no return) and tells everyone to commit. If any said no, everyone aborts.</li>
+      </ol>
+      <p>The weakness: if the coordinator crashes after participants voted yes, they're <b>in doubt</b>. They can't commit or abort on their own and must hold their locks until the coordinator recovers, blocking other transactions. XA transactions across different technologies inherit this, and an unavailable coordinator becomes a single point of failure.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Run a two-phase commit</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl"><input type="checkbox" id="pcNo"> Participant B votes no</label><label class="ctl"><input type="checkbox" id="pcCrash"> Coordinator crashes after collecting votes</label><button class="btn primary" id="pcRun">▶ Run</button></div>
+          <div class="log" id="pcLog" style="height:160px"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 5</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Consensus">
+      <h2><span class="n">05</span>Agreeing despite failures</h2>
+<p><b>Consensus</b> means several nodes agree on a value such that: everyone decides the same (<b>agreement</b>), no one decides twice (<b>integrity</b>), the decision was proposed by someone (<b>validity</b>), and every node that doesn't crash eventually decides (<b>termination</b>). 2PC fails termination when its coordinator dies; fault-tolerant consensus doesn't, as long as a majority is alive.</p>
+      <p>Algorithms like <b>Paxos</b>, <b>Raft</b>, <b>Zab</b> and Viewstamped Replication actually implement total order broadcast. They elect a leader per <b>epoch</b> (term); a new epoch number is higher, and any decision needs a quorum vote, so an outdated leader can't make conflicting decisions. Costs: votes are synchronous replication, a strict majority is needed, membership changes are tricky, and flaky networks can trigger frequent elections.</p>
+      <p>Most apps don't run consensus themselves; they use a coordination service such as <b>ZooKeeper</b> or <b>etcd</b> for leader election, locks with fencing tokens, failure detection, partition assignment and service discovery.</p>
+      <div class="section-foot"><span class="readout">Lesson 5 of 5</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Idea</th><th>Remember</th></tr>
+        <tr><td>Linearizability</td><td>Behaves like one copy with atomic operations; recency guarantee</td></tr>
+        <tr><td>Uses</td><td>Locks, leader election, uniqueness, cross-channel timing</td></tr>
+        <tr><td>Cost</td><td>Unavailable on the minority side of a partition; slow with network delay</td></tr>
+        <tr><td>Causality</td><td>Partial order; causal consistency stays available</td></tr>
+        <tr><td>Lamport timestamps</td><td>(counter, node ID); total order consistent with causality</td></tr>
+        <tr><td>Total order broadcast</td><td>Same messages, same order, everywhere; equivalent to consensus</td></tr>
+        <tr><td>2PC</td><td>Prepare then commit; blocks if the coordinator dies</td></tr>
+        <tr><td>Consensus</td><td>Raft/Paxos/Zab; majority quorum; use ZooKeeper/etcd</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=raft+consensus+algorithm+explained">Raft consensus visualised</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=linearizability+explained">Linearizability explained</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://raft.github.io/">The Raft paper and visualisation</a></li>
+          <li><a target="_blank" rel="noopener" href="https://jepsen.io/consistency/models/linearizable">Jepsen: linearizability</a></li>
+          <li><a target="_blank" rel="noopener" href="https://lamport.azurewebsites.net/pubs/time-clocks.pdf">Lamport: Time, Clocks, and the Ordering of Events</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-8.html"><span class="num">← PREVIOUS</span><h3>DDIA 8 · The trouble with distributed systems</h3></a>
+        <div class="card locked" style="text-align:right"><span class="num">NEXT</span><h3>DDIA 10 · Batch processing</h3><p>Coming soon</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-9.js?v=1"></script>
+</body>
+</html>

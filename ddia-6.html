@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 6 · Partitioning · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 6</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 06 · PART II · DISTRIBUTED DATA</span>
+      <h1>Partitioning</h1>
+      <p>When a dataset or its query load outgrows one machine, split it into partitions (also called shards), each a small database of its own, and spread them across nodes. Partitioning is usually combined with replication. The goal is to spread data and load evenly; the hard parts are skew, secondary indexes, rebalancing and finding the right node.</p>
+      <div class="row"><span class="tag">⏱ ~45 min</span><span class="tag">4 lessons</span><span class="tag">3 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Partitioning key-value data">
+      <h2><span class="n">01</span>By key range or by hash of key</h2>
+<p>If one partition gets far more data or traffic than the others, it's <b>skewed</b>, and a single overloaded partition is a <b>hot spot</b>.</p>
+      <div class="two">
+        <div class="pane"><h4>Key-range partitioning</h4><p>Each partition holds a continuous range of keys, like volumes of an encyclopedia. Range scans are efficient. But some access patterns create hot spots: if the key is a timestamp, all of today's writes hit one partition.</p></div>
+        <div class="pane"><h4>Hash partitioning</h4><p>Hash the key and give each partition a range of hashes. Keys spread evenly, but neighbouring keys scatter, so range queries must ask every partition. A compound key can help: hash the first part to choose the partition, and sort by the rest within it.</p></div>
+      </div>
+      <p>Even hashing can't fix a single celebrity key that everyone reads or writes. A common trick: append a small random number to that hot key to spread its writes, then read from all the variants.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Today's sensor readings, two ways</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="pkRange">Key range (by timestamp)</button><button class="btn" id="pkHash">Hash of key</button><button class="btn primary" id="pkRun">Write 600 readings from today</button></div>
+          <div id="pkBars" style="margin-top:10px"></div>
+          <div class="step-note" id="pkNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 4</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Secondary indexes">
+      <h2><span class="n">02</span>Local (by document) or global (by term)</h2>
+<p>Secondary indexes don't map neatly to partitions. Two approaches:</p>
+      <div class="two">
+        <div class="pane"><h4>Local index (document-partitioned)</h4><p>Each partition indexes only its own records. Writes touch one partition. Reads by the secondary key must ask <b>every</b> partition and merge the answers (scatter/gather), which amplifies tail latency.</p></div>
+        <div class="pane"><h4>Global index (term-partitioned)</h4><p>One index covering all data, itself partitioned by the indexed term. Reads go to one partition. Writes may touch several partitions, so global indexes are usually updated asynchronously.</p></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Find all red cars</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="siLocal">Local indexes</button><button class="btn" id="siGlobal">Global index</button><label class="ctl">Partitions <input type="range" id="siP" min="2" max="16" value="4"> <b id="siPV"></b></label></div>
+          <div class="cells" id="siCells"></div>
+          <div class="kpis"><div class="kpi"><b id="siRead">–</b><span>partitions touched to read</span></div><div class="kpi"><b id="siWrite">–</b><span>partitions touched to add one car</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 4</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Rebalancing">
+      <h2><span class="n">03</span>Moving partitions when nodes come and go</h2>
+<p>Over time you add nodes, nodes fail, and data grows, so partitions must move. Goals: load stays fair, the database keeps serving during the move, and no more data moves than necessary.</p>
+      <ul>
+        <li><b>hash mod N</b>: don't. Changing N moves almost every key.</li>
+        <li><b>Fixed number of partitions</b>: create many more partitions than nodes (say 1,000 for 10 nodes). A new node steals a few whole partitions from each existing node. Only partition assignments change, never which key is in which partition. Pick the count carefully up front.</li>
+        <li><b>Dynamic partitioning</b>: split a partition when it grows too big, merge when it shrinks, like a B-tree. Adapts to data volume. Often seeded with several initial partitions.</li>
+        <li><b>Per-node partitioning</b>: a fixed number of partitions per node; a new node splits some random partitions.</li>
+      </ul>
+      <p>Fully automatic rebalancing plus automatic failure detection can be risky (a slow node gets “rebalanced” and becomes slower), so many systems keep a human in the loop.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Add a node</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="rbMod">hash mod N</button><button class="btn" id="rbFixed">Fixed partitions (64)</button><button class="btn primary" id="rbAdd">Go from 4 to 5 nodes</button></div>
+          <div class="kpis"><div class="kpi"><b id="rbMoved">–</b><span>of 10,000 keys moved</span></div><div class="kpi"><b id="rbIdeal">2,000</b><span>minimum needed (1/5)</span></div></div>
+          <div class="step-note" id="rbNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 4</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Request routing">
+      <h2><span class="n">04</span>How does a client find the right node?</h2>
+<p>This is a case of <b>service discovery</b>. Three designs:</p>
+      <ol>
+        <li>Clients contact <b>any node</b>; if it doesn't own the partition, it forwards the request (Cassandra and Riak use gossip so every node knows the layout).</li>
+        <li>A <b>routing tier</b> receives all requests and forwards each to the right node.</li>
+        <li>Clients themselves know the assignment and connect directly.</li>
+      </ol>
+      <p>Everyone must agree on the current assignment. Many systems keep it in a coordination service such as <b>ZooKeeper</b>: nodes register there, and routers subscribe to changes. Analytics databases go further and split one query across many partitions in parallel (massively parallel processing).</p>
+      <div class="section-foot"><span class="readout">Lesson 4 of 4</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Idea</th><th>Remember</th></tr>
+        <tr><td>Skew / hot spot</td><td>One partition gets disproportionate load</td></tr>
+        <tr><td>Key range</td><td>Efficient range scans; hot spots on sequential keys</td></tr>
+        <tr><td>Hash</td><td>Even spread; range scans hit every partition</td></tr>
+        <tr><td>Local index</td><td>Cheap writes; scatter/gather reads</td></tr>
+        <tr><td>Global index</td><td>Cheap reads; writes span partitions, often async</td></tr>
+        <tr><td>Rebalancing</td><td>Never mod N; fixed partitions, dynamic splitting, per-node</td></tr>
+        <tr><td>Routing</td><td>Any node, routing tier, or smart client; ZooKeeper for metadata</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=database+sharding+partitioning+explained">Database sharding explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=hot+partition+key+design+dynamodb">Hot partitions and key design</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html">Cassandra: data distribution</a></li>
+          <li><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html">DynamoDB partition key design</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/current/scalability.html">Elasticsearch: shards</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-5.html"><span class="num">← PREVIOUS</span><h3>DDIA 5 · Replication</h3></a>
+        <a class="card" href="ddia-7.html" style="text-align:right"><span class="num">NEXT →</span><h3>DDIA 7 · Transactions</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-6.js?v=1"></script>
+</body>
+</html>

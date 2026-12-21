@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 5 · Replication · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 5</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 05 · PART II · DISTRIBUTED DATA</span>
+      <h1>Replication</h1>
+      <p>Replication keeps a copy of the same data on several machines: to keep serving when one dies, to put data near users, and to spread out reads. Copying data that never changes is trivial. All the difficulty is in handling changes, and this chapter covers the three main approaches: single-leader, multi-leader and leaderless.</p>
+      <div class="row"><span class="tag">⏱ ~60 min</span><span class="tag">5 lessons</span><span class="tag">4 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Leaders and followers">
+      <h2><span class="n">01</span>One node takes writes, the rest copy it</h2>
+<p>In <b>leader-based</b> replication, one replica is the <b>leader</b>: all writes go to it. It sends each change to the <b>followers</b> as a replication log, and they apply changes in the same order. Clients can read from any replica. PostgreSQL, MySQL, MongoDB and Kafka all work like this.</p>
+      <ul>
+        <li><b>Synchronous</b>: the leader waits for a follower to confirm before reporting success. The follower is guaranteed up to date, but one slow follower blocks all writes.</li>
+        <li><b>Asynchronous</b>: the leader doesn't wait. Fast, but if the leader dies, writes not yet copied are lost.</li>
+        <li><b>Semi-synchronous</b>: one follower is synchronous, the rest async, which keeps an up-to-date copy on at least two nodes.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Sync vs async, then the leader crashes</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="rsSync">Synchronous</button><button class="btn on" id="rsAsync">Asynchronous</button><button class="btn" id="rsSemi">Semi-sync</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn primary" id="rsWrite">Write 5 records</button><button class="btn" id="rsSlow">Follower 2: toggle slow</button><button class="btn" id="rsCrash">Crash the leader</button><button class="btn" id="rsReset">Reset</button></div>
+          <div class="lanes" id="rsLanes"></div>
+          <div class="step-note" id="rsNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 5</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Failover">
+      <h2><span class="n">02</span>Adding followers and replacing a dead leader</h2>
+<p><b>New follower:</b> take a consistent snapshot of the leader, copy it over, then request every change since the snapshot's exact position in the replication log. Once caught up, it's a normal follower.</p>
+      <p><b>Follower failure</b> is easy: it remembers the last change it applied and asks for the rest when it returns. <b>Leader failure</b> needs <b>failover</b>: detect the failure (usually a timeout), pick a new leader (often the most up-to-date follower, ideally by consensus), and reconfigure clients and followers to use it. Each step can go wrong:</p>
+      <ul>
+        <li>With async replication, the new leader may lack the old leader's last writes. If the old one comes back, its extra writes conflict and are usually discarded.</li>
+        <li>Discarded writes are dangerous when other systems already acted on them (IDs reused, caches wrong).</li>
+        <li><b>Split brain</b>: two nodes both believe they're leader and both accept writes.</li>
+        <li>Timeout too short means needless failovers under load; too long means a slow recovery.</li>
+      </ul>
+      <p>The replication log itself can be shipped as SQL statements (fragile with <code>NOW()</code> or random values), the storage engine's write-ahead log (tied to the storage format), or a <b>logical row-based log</b> (decoupled from storage and easy for other systems to consume: change data capture).</p>
+      <div class="section-foot"><span class="readout">Lesson 2 of 5</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Replication lag">
+      <h2><span class="n">03</span>When reading from followers surprises users</h2>
+<p>With async followers, reads from a follower can be stale. The lag is usually tiny, but under load or failure it can reach seconds or minutes. The system is only <b>eventually consistent</b>. Three guarantees make lag less confusing:</p>
+      <div class="mini">
+        <div class="pane"><h4>Read-your-writes</h4><p>After you save something, you see it. E.g. read your own profile from the leader, or track your last write time and avoid followers that are behind it.</p></div>
+        <div class="pane"><h4>Monotonic reads</h4><p>You never see time go backwards (a comment appears, then vanishes on refresh). E.g. always route a user to the same replica.</p></div>
+        <div class="pane"><h4>Consistent prefix reads</h4><p>If writes happened in an order, you see them in that order: an answer never appears before its question. Matters most when data is partitioned.</p></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Post a comment, then refresh</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">Follower lag <input type="range" id="lgL" min="0" max="5" step="0.5" value="2"> <b id="lgLV"></b></label><label class="ctl"><input type="checkbox" id="lgRyw"> Read your own writes from the leader</label><label class="ctl"><input type="checkbox" id="lgSticky"> Sticky replica per user</label></div>
+          <div class="row" style="margin-top:8px"><button class="btn primary" id="lgPost">Post a comment</button><button class="btn" id="lgRefresh">Refresh</button><button class="btn" id="lgReset">Reset</button></div>
+          <div class="log" id="lgLog"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 5</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Multi-leader">
+      <h2><span class="n">04</span>Several nodes accept writes</h2>
+<p>With <b>multi-leader</b> replication, more than one node accepts writes and they replicate to each other. It's useful for <b>multiple data centres</b> (each has a local leader, so writes are fast and an outage in one region doesn't stop the others), <b>offline clients</b> (each device is effectively a leader that syncs later, like a calendar app), and <b>collaborative editing</b>.</p>
+      <p>The big problem is <b>write conflicts</b>: two leaders change the same record concurrently. Options: avoid them (route all writes for a record to one leader), <b>last write wins</b> (pick the highest timestamp or ID, silently discarding the others), merge the values, or keep all versions and let the app or user resolve. Special data structures (CRDTs) merge automatically. Topologies (all-to-all, circle, star) affect how changes travel; all-to-all can deliver changes out of order.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Two leaders, one conflict</div>
+        <div class="lab-body">
+          <div class="two"><div class="pane"><h4>🇮🇳 Leader A (Mumbai)</h4><input class="txt" id="mlA" value="Team offsite: Goa"></div><div class="pane"><h4>🇩🇪 Leader B (Frankfurt)</h4><input class="txt" id="mlB" value="Team offsite: Lisbon"></div></div>
+          <div class="row" style="margin-top:8px"><button class="btn on" id="mlLww">Last write wins</button><button class="btn" id="mlMerge">Merge values</button><button class="btn" id="mlKeep">Keep both, ask user</button><button class="btn primary" id="mlSync">Both save, then sync</button></div>
+          <div class="step-note" id="mlNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 5</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Leaderless">
+      <h2><span class="n">05</span>Quorums, read repair and sloppy quorums</h2>
+<p><b>Leaderless</b> systems (Dynamo-style: Cassandra, Riak, Voldemort) let clients send each write to several replicas directly. With <b>n</b> replicas, a write succeeds after <b>w</b> confirmations, and a read asks <b>r</b> replicas and takes the newest version. If <b>w + r &gt; n</b>, every read overlaps at least one replica that saw the latest write.</p>
+      <p>Replicas that missed writes catch up through <b>read repair</b> (the reader writes the newest value back to stale replicas) and a background <b>anti-entropy</b> process. A <b>sloppy quorum</b> accepts writes on stand-in nodes when the usual ones are unreachable (hinted handoff), which boosts availability but weakens the guarantee. Concurrent writes are detected with <b>version vectors</b>; siblings are merged by the app.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Pick n, w and r</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl">n <input type="range" id="qmN" min="1" max="7" value="3"> <b id="qmNV"></b></label><label class="ctl">w <input type="range" id="qmW" min="1" max="7" value="2"> <b id="qmWV"></b></label><label class="ctl">r <input type="range" id="qmR" min="1" max="7" value="2"> <b id="qmRV"></b></label><button class="btn primary" id="qmRun">Write v2, then read 200 times</button></div>
+          <div class="cells" id="qmNodes"></div>
+          <div class="kpis"><div class="kpi"><b id="qmStale">–</b><span>stale reads</span></div><div class="kpi"><b id="qmDown">–</b><span>node failures tolerated for writes</span></div><div class="kpi"><b id="qmRDown">–</b><span>…for reads</span></div></div>
+          <div class="step-note" id="qmNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 5</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Approach</th><th>Pros</th><th>Cons</th></tr>
+        <tr><td>Single-leader</td><td>Simple, no write conflicts</td><td>Leader is a bottleneck; failover is tricky</td></tr>
+        <tr><td>Multi-leader</td><td>Local writes per region, offline support</td><td>Write conflicts to resolve</td></tr>
+        <tr><td>Leaderless</td><td>Tolerates slow/failed nodes; no failover</td><td>Weaker guarantees; conflict handling</td></tr>
+        <tr><td>Sync vs async</td><td colspan="2">Durability vs speed; semi-sync is a middle ground</td></tr>
+        <tr><td>Lag guarantees</td><td colspan="2">Read-your-writes, monotonic reads, consistent prefix</td></tr>
+        <tr><td>Quorums</td><td colspan="2">w + r &gt; n; read repair; anti-entropy; sloppy quorum</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=database+replication+leader+follower+explained">Database replication explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=quorum+consistency+dynamo+explained">Quorum reads and writes</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/high-availability.html">PostgreSQL: high availability and replication</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf">Amazon Dynamo paper</a></li>
+          <li><a target="_blank" rel="noopener" href="https://crdt.tech/">CRDT overview</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-4.html"><span class="num">← PREVIOUS</span><h3>DDIA 4 · Encoding and evolution</h3></a>
+        <a class="card" href="ddia-6.html" style="text-align:right"><span class="num">NEXT →</span><h3>DDIA 6 · Partitioning</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-5.js?v=1"></script>
+</body>
+</html>
