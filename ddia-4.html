@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 4 · Encoding and evolution · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .bytes { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; }
+  .bytes i { width: 14px; height: 14px; border-radius: 3px; background: var(--accent); opacity: .75; }
+  .bytes i.v { background: var(--good); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 4</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 04 · PART I · FOUNDATIONS</span>
+      <h1>Encoding and evolution</h1>
+      <p>Applications change, and during a rolling upgrade old and new code run side by side, reading data the other wrote. This chapter looks at how data is encoded into bytes (JSON, Protocol Buffers, Thrift, Avro) and how schemas can evolve without breaking either side.</p>
+      <div class="row"><span class="tag">⏱ ~45 min</span><span class="tag">4 lessons</span><span class="tag">3 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Encoding basics">
+      <h2><span class="n">01</span>From objects to bytes</h2>
+<p>In memory, data lives in objects, lists and pointers. To write it to a file or send it over the network you must <b>encode</b> (serialise) it into bytes, and <b>decode</b> it on the other side.</p>
+      <ul>
+        <li><b>Language-specific formats</b> (Java serialisation, Python pickle) are convenient but tie you to one language, can run arbitrary code on decode (a security risk), and handle versioning badly. Avoid them for anything long-lived.</li>
+        <li><b>JSON, XML, CSV</b> are readable and universal, but are vague about numbers (big integers lose precision), lack binary strings, and repeat field names in every record.</li>
+        <li><b>Binary formats with schemas</b> (Protocol Buffers, Thrift, Avro) are compact, fast, and give you a schema that documents the data and checks compatibility.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · How big is one record?</div>
+        <div class="lab-body">
+          <div class="row"><input class="txt" id="enName" value="Priya" style="width:120px"><input class="txt" id="enCity" value="Pune" style="width:120px"><label class="ctl">Followers <input class="txt" type="number" id="enNum" value="1337" style="width:90px"></label><label class="ctl"><input type="checkbox" id="enTags" checked> Include tags</label></div>
+          <div id="enOut" style="margin-top:8px"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 4</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Schemas and field tags">
+      <h2><span class="n">02</span>Protocol Buffers, Thrift and Avro</h2>
+<p><b>Protocol Buffers</b> and <b>Thrift</b> give each field a numeric <b>tag</b> in the schema. The encoded bytes contain tags instead of names, so the record is small. Compatibility rules follow from that:</p>
+      <ul>
+        <li>You can rename a field freely: only the tag goes on the wire.</li>
+        <li>You can <b>add</b> a field with a new tag. Old code skips tags it doesn't know (forward compatible). New code reading old data must cope with it missing, so new fields must be optional or have defaults (backward compatible).</li>
+        <li>You can <b>remove</b> only optional fields, and never reuse their tag.</li>
+      </ul>
+      <p><b>Avro</b> has no tags at all: the bytes are just values in order. The reader uses two schemas, the <b>writer's schema</b> (how it was encoded) and its own <b>reader's schema</b>, and resolves differences by field name. The writer's schema travels with the file, is looked up by version number in a registry, or is agreed at connection time. Avro suits schemas generated from database tables because nobody has to assign tags by hand.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Will this schema change break anything?</div>
+        <div class="lab-body">
+          <div class="scen" id="evQ"></div>
+          <div class="row" id="evOpts"></div>
+          <div class="step-note" id="evNote"></div>
+          <div class="row" style="margin-top:8px"><span class="score" id="evScore"></span><button class="btn" id="evNext">Next change →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 4</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Compatibility">
+      <h2><span class="n">03</span>Backward and forward</h2>
+<div class="two">
+        <div class="pane"><h4>Backward compatibility</h4><p>Newer code can read data written by older code. Usually easy: you know the old format.</p></div>
+        <div class="pane"><h4>Forward compatibility</h4><p>Older code can read data written by newer code. Harder: old code must ignore what it doesn't understand.</p></div>
+      </div>
+      <p>A subtle trap: old code reads a record written by new code (with a new field), updates one value and writes it back. If the old code drops the unknown field while decoding into its model objects, the new data is silently lost. Good libraries preserve unknown fields.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · The lost-field trap during a rolling upgrade</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl"><input type="checkbox" id="lfKeep"> Old code preserves unknown fields</label><button class="btn primary" id="lfRun">▶ Run the scenario</button></div>
+          <div class="log" id="lfLog" style="height:150px"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 4</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Modes of dataflow">
+      <h2><span class="n">04</span>Databases, services and messages</h2>
+<table class="cmp">
+        <tr><th>Mode</th><th>Who encodes / decodes</th><th>Compatibility concern</th></tr>
+        <tr><td>Through a database</td><td>A process writes; possibly a newer or older one reads later. “Data outlives code.”</td><td>Both directions; old rows may stay in old format for years. Migrations rewrite data only when needed.</td></tr>
+        <tr><td>Through services (REST, RPC)</td><td>Client encodes a request; server decodes and replies</td><td>Servers upgrade first: backward compatible requests, forward compatible responses. Public APIs often keep several versions.</td></tr>
+        <tr><td>Through message brokers</td><td>Sender publishes; one or more consumers receive asynchronously</td><td>Same as above, and republished messages must keep unknown fields.</td></tr>
+      </table>
+      <p><b>RPC</b> tries to make a network call look like a local function call, but networks are different: calls can time out with an unknown outcome, retries can repeat work (so make them <b>idempotent</b>), latency varies wildly, and parameters must be encoded across languages. Modern frameworks (gRPC and similar) admit this with futures, streams and explicit errors. <b>REST</b> embraces HTTP instead and is the usual choice for public APIs.</p>
+      <p><b>Message brokers</b> add buffering when the receiver is down, redelivery, decoupling of sender from receivers, and fan-out to many consumers. The <b>actor model</b> applies the same message-passing idea inside and across processes.</p>
+      <div class="section-foot"><span class="readout">Lesson 4 of 4</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Idea</th><th>Remember</th></tr>
+        <tr><td>Language-specific formats</td><td>Avoid: lock-in, security, versioning</td></tr>
+        <tr><td>JSON/XML</td><td>Readable, but vague numbers and verbose</td></tr>
+        <tr><td>Protobuf/Thrift</td><td>Field tags; add optional fields, never reuse tags</td></tr>
+        <tr><td>Avro</td><td>No tags; writer's + reader's schema resolved by name</td></tr>
+        <tr><td>Backward / forward</td><td>New reads old / old reads new</td></tr>
+        <tr><td>Rolling upgrades</td><td>Preserve unknown fields when rewriting</td></tr>
+        <tr><td>Dataflow</td><td>Via databases, services (REST/RPC), message brokers</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=protocol+buffers+explained">Protocol Buffers explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=avro+schema+evolution+explained">Avro schema evolution</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://protobuf.dev/programming-guides/proto3/#updating">Protocol Buffers: updating a message type</a></li>
+          <li><a target="_blank" rel="noopener" href="https://avro.apache.org/docs/current/specification/">Apache Avro specification</a></li>
+          <li><a target="_blank" rel="noopener" href="https://grpc.io/docs/what-is-grpc/introduction/">gRPC introduction</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-3.html"><span class="num">← PREVIOUS</span><h3>DDIA 3 · Storage and retrieval</h3></a>
+        <div class="card locked" style="text-align:right"><span class="num">NEXT</span><h3>DDIA 5 · Replication</h3><p>Coming soon</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-4.js?v=1"></script>
+</body>
+</html>

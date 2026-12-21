@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 1 · Reliable, scalable and maintainable applications · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 1</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 01 · PART I · FOUNDATIONS</span>
+      <h1>Reliable, scalable and maintainable applications</h1>
+      <p>Most modern apps are limited by data, not CPU: how much there is, how complex it is, and how fast it changes. They're stitched together from databases, caches, search indexes, queues and batch jobs. This chapter sets out the three qualities we want from such a system and the vocabulary to talk about them precisely.</p>
+      <div class="row"><span class="tag">⏱ ~45 min</span><span class="tag">5 lessons</span><span class="tag">3 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Data systems">
+      <h2><span class="n">01</span>Apps built from data building blocks</h2>
+<p>A typical backend combines several standard pieces: a <b>database</b> to store data, a <b>cache</b> to speed up reads, a <b>search index</b> for keyword lookups, a <b>message queue</b> or stream for sending events to other processes, and <b>batch jobs</b> that crunch accumulated data. The boundaries between these tools are blurring (some databases act as queues; some queues store data durably), and an application usually glues several together with its own code.</p>
+      <p>Once you do that, <i>you</i> are the designer of a data system, responsible for its guarantees. Three concerns matter most:</p>
+      <div class="mini">
+        <div class="pane"><h4>🛡 Reliability</h4><p>Keeps working correctly even when things go wrong.</p></div>
+        <div class="pane"><h4>📈 Scalability</h4><p>Has reasonable ways to cope as load grows.</p></div>
+        <div class="pane"><h4>🔧 Maintainability</h4><p>Many different people can work on it productively over years.</p></div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 5</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Reliability">
+      <h2><span class="n">02</span>Faults are inevitable; failures don't have to be</h2>
+<p>A <b>fault</b> is one component misbehaving. A <b>failure</b> is the whole system stopping serving users. Since faults can't be eliminated, we build <b>fault-tolerant</b> systems that stop faults from turning into failures. Some teams even inject faults deliberately (chaos testing) to keep the safety nets exercised.</p>
+      <table class="cmp">
+        <tr><th>Fault type</th><th>Examples</th><th>Typical defence</th></tr>
+        <tr><td>Hardware</td><td>Disk dies, RAM error, power cut, unplugged cable</td><td>Redundancy (RAID, dual power, spare machines), and increasingly software that tolerates losing whole machines</td></tr>
+        <tr><td>Software</td><td>A bug triggered by a rare input everywhere at once; runaway process; cascading failures</td><td>Careful assumptions, testing, process isolation, crash-and-restart, monitoring and self-checks</td></tr>
+        <tr><td>Human</td><td>A bad config push, the wrong command on production</td><td>Good APIs and defaults, sandboxes, fast rollback, gradual rollouts, clear metrics</td></tr>
+      </table>
+      <div class="lab">
+        <div class="lab-head">Lab · How often do disks die in a big fleet?</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Disks in the cluster <b id="mtNV"></b><input type="range" id="mtN" min="2" max="6" step="0.1" value="4"></label>
+            <label>Mean time to failure per disk (years) <b id="mtYV"></b><input type="range" id="mtY" min="5" max="60" value="30"></label>
+          </div>
+          <div class="work" id="mtWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 5</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Scalability: load">
+      <h2><span class="n">03</span>Describe the load before you scale</h2>
+<p>“Is it scalable?” has no answer by itself. Ask instead: <i>if load grows in a particular way, what are our options?</i> First describe load with a few <b>load parameters</b> that fit your system: requests per second, read/write ratio, users online at once, cache hit rate, or something specific such as the number of followers per account.</p>
+      <p>Then ask two questions: if a load parameter grows and resources stay the same, how does performance change? And how much must resources grow to keep performance the same?</p>
+      <p>Approaches: <b>scale up</b> (a bigger machine) or <b>scale out</b> (more machines, a shared-nothing setup). Stateless services scale out easily; stateful data systems are much harder to spread, which is what most of this book is about. <b>Elastic</b> systems add capacity automatically; manually scaled ones are simpler and less surprising. There's no generic scalable architecture: it depends on which operations are common and which are rare.</p>
+      <div class="section-foot"><span class="readout">Lesson 3 of 5</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Scalability: performance">
+      <h2><span class="n">04</span>Percentiles, not averages</h2>
+<p>Response time varies from request to request, so treat it as a <b>distribution</b>. The mean hides how users actually experience it. Use <b>percentiles</b>: the median (p50) is the typical request; p95, p99 and p999 show the <b>tail</b>, the slow requests that are often your most valuable users with the most data. Service level objectives are usually written as percentiles (“p99 under 300 ms”).</p>
+      <p>Tails get worse when one user request fans out to many backend calls: the request is as slow as its slowest call. This is <b>tail latency amplification</b>. Also measure on the client side, because a slow request can hold up the queue behind it (head-of-line blocking).</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Percentiles and fan-out</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn primary" id="pcGen">Generate 1,000 requests</button><label class="ctl">Backend calls per user request <input type="range" id="pcF" min="1" max="50" value="1"> <b id="pcFV"></b></label></div>
+          <svg id="pcSvg" viewBox="0 0 700 170" style="margin-top:8px"></svg>
+          <div class="kpis"><div class="kpi"><b id="pcMean">–</b><span>mean</span></div><div class="kpi"><b id="pc50">–</b><span>p50</span></div><div class="kpi"><b id="pc95">–</b><span>p95</span></div><div class="kpi"><b id="pc99">–</b><span>p99</span></div><div class="kpi"><b id="pcSlow">–</b><span>user requests hitting a slow call</span></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 5</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Maintainability">
+      <h2><span class="n">05</span>Operability, simplicity, evolvability</h2>
+<p>Most of a system's cost comes after launch: fixing bugs, running it, adapting it to new needs. Design to keep that pain low:</p>
+      <div class="mini">
+        <div class="pane"><h4>Operability</h4><p>Make life easy for operators: good monitoring and visibility, automation hooks, no dependence on one machine, docs, sensible defaults, predictable behaviour.</p></div>
+        <div class="pane"><h4>Simplicity</h4><p>Remove <i>accidental</i> complexity (complexity that comes from the implementation, not the problem). The main tool is good <b>abstraction</b>: hide detail behind a clean interface, as SQL hides storage layouts.</p></div>
+        <div class="pane"><h4>Evolvability</h4><p>Requirements always change. Simple, well-abstracted systems are easier to change; agile habits like refactoring and tests help at the system level too.</p></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Name the quality</div>
+        <div class="lab-body">
+          <div class="scen" id="nqQ" style="font-weight:600"></div>
+          <div class="row" id="nqOpts"></div>
+          <div class="step-note" id="nqNote"></div>
+          <div class="row" style="margin-top:8px"><span class="score" id="nqScore"></span><button class="btn" id="nqNext">Next →</button></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 5</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Idea</th><th>Remember</th></tr>
+        <tr><td>Fault vs failure</td><td>Component misbehaves vs system stops serving; tolerate faults</td></tr>
+        <tr><td>Fault sources</td><td>Hardware (random), software (correlated), humans (most common)</td></tr>
+        <tr><td>Load parameters</td><td>Pick numbers that describe your load before talking scale</td></tr>
+        <tr><td>Percentiles</td><td>p50 typical; p95/p99/p999 the tail; avoid averages</td></tr>
+        <tr><td>Tail amplification</td><td>Fan-out makes rare slow calls common</td></tr>
+        <tr><td>Scale up / out</td><td>Bigger machine vs more machines (shared-nothing)</td></tr>
+        <tr><td>Maintainability</td><td>Operability, simplicity (abstraction), evolvability</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=tail+latency+p99+explained">Tail latency explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=martin+kleppmann+talk">Designing Data-Intensive Applications talks</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://sre.google/sre-book/service-level-objectives/">Google SRE book: monitoring and SLOs</a></li>
+          <li><a target="_blank" rel="noopener" href="https://research.google/pubs/the-tail-at-scale/">The Tail at Scale (paper)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://dataintensive.net/">Book website: dataintensive.net</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="index.html#ddia"><span class="num">← PREVIOUS</span><h3>⌂ All DDIA chapters</h3></a>
+        <a class="card" href="ddia-2.html" style="text-align:right"><span class="num">NEXT →</span><h3>DDIA 2 · Data models and query languages</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-1.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 3 · Storage and retrieval · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 3</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 03 · PART I · FOUNDATIONS</span>
+      <h1>Storage and retrieval</h1>
+      <p>A database has two jobs: store data you give it, and give it back when asked. How it does that internally decides which workloads it's good at. This chapter opens the hood on log-structured storage, B-trees, the difference between transaction and analytics workloads, and column-oriented storage.</p>
+      <div class="row"><span class="tag">⏱ ~60 min</span><span class="tag">5 lessons</span><span class="tag">4 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Logs and hash indexes">
+      <h2><span class="n">01</span>The simplest database: append to a file</h2>
+<p>The simplest possible store appends <code>key,value</code> lines to a file and, to read, scans for the last line with that key. Writes are fast (appending is cheap); reads are O(n). An <b>index</b> is extra structure that speeds up reads at the cost of slowing writes, which is why databases don't index everything by default.</p>
+      <p>A <b>hash index</b> keeps an in-memory map from each key to its byte offset in the log. To stop the log growing forever, split it into <b>segments</b> and periodically <b>compact</b> them, keeping only the latest value per key. Deletes write a special <b>tombstone</b>. Limits: all keys must fit in memory, and range queries are slow.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Append-only log with a hash index</div>
+        <div class="lab-body">
+          <div class="row"><input class="txt" id="hlK" value="cat" style="width:90px"><input class="txt" id="hlV" value="3" style="width:70px"><button class="btn" id="hlSet">Set</button><button class="btn" id="hlDel">Delete</button><button class="btn" id="hlRand">10 random writes</button><button class="btn primary" id="hlCompact">Compact</button></div>
+          <p class="readout" style="margin:8px 0 0">Log segment (offset: entry):</p><div class="cells" id="hlLog"></div>
+          <p class="readout" style="margin:8px 0 0">In-memory hash index:</p><div class="cells" id="hlIdx"></div>
+          <div class="step-note" id="hlNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 5</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="SSTables and LSM-trees">
+      <h2><span class="n">02</span>Sorted runs, merged in the background</h2>
+<p>Make each segment <b>sorted by key</b> and you get a <b>Sorted String Table</b> (SSTable). Merging sorted files is a cheap, mergesort-style pass, and a sparse index (one key every few kilobytes) is enough, so not every key needs to be in memory. Range scans work too.</p>
+      <ol>
+        <li>Writes go into an in-memory balanced tree, the <b>memtable</b> (and a write-ahead log for crash safety).</li>
+        <li>When the memtable is big enough, flush it to disk as a new SSTable.</li>
+        <li>Reads check the memtable, then the newest SSTable, then older ones. A <b>Bloom filter</b> skips files that can't contain the key.</li>
+        <li>Background <b>compaction</b> merges SSTables and drops overwritten or deleted values.</li>
+      </ol>
+      <p>This is a <b>log-structured merge-tree</b> (LSM-tree), used by LevelDB, RocksDB, Cassandra and others.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Fill the memtable, flush, compact</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="lsW">Write 3 random keys</button><button class="btn" id="lsF">Flush memtable</button><button class="btn primary" id="lsC">Compact all SSTables</button><input class="txt" id="lsQ" value="k3" style="width:70px"><button class="btn" id="lsR">Read</button></div>
+          <div class="lanes" id="lsLanes"></div>
+          <div class="step-note" id="lsNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 5</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="B-trees">
+      <h2><span class="n">03</span>Fixed pages, updated in place</h2>
+<p>The most widely used index is the <b>B-tree</b>. It splits the database into fixed-size <b>pages</b> (typically 4 KB) and arranges them as a tree: each page holds keys and pointers to child pages covering the ranges between them. A lookup walks from the root to a leaf. When a page fills, it splits in two and the parent gets a new pointer, keeping the tree balanced.</p>
+      <p>Because a page holds hundreds of references (the <b>branching factor</b>), the tree stays shallow: a few levels cover billions of keys. B-trees overwrite pages in place, so they use a <b>write-ahead log</b> to survive crashes mid-update, and latches to handle concurrency.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · How deep is the tree?</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Branching factor <b id="btBV"></b><input type="range" id="btB" min="10" max="800" step="10" value="500"></label>
+            <label>Number of keys <b id="btNV"></b><input type="range" id="btN" min="3" max="12" step="0.5" value="9"></label>
+            <label>Page size (KB) <b id="btPV"></b><input type="range" id="btP" min="4" max="16" step="4" value="4"></label>
+          </div>
+          <div class="work" id="btWork"></div>
+        </div>
+      </div>
+      <table class="cmp">
+        <tr><th></th><th>LSM-tree</th><th>B-tree</th></tr>
+        <tr><td>Writes</td><td>Usually faster: sequential, fewer rewrites</td><td>Every write touches at least a page (plus the log)</td></tr>
+        <tr><td>Reads</td><td>May check several files</td><td>Usually faster and more predictable</td></tr>
+        <tr><td>Disk use</td><td>Compresses well, less fragmentation</td><td>Pages partly empty after splits</td></tr>
+        <tr><td>Watch out for</td><td>Compaction competing with live traffic, falling behind</td><td>Write amplification on random writes</td></tr>
+        <tr><td>Transactions</td><td>Harder: a key may exist in several places</td><td>Easy: each key lives in exactly one place</td></tr>
+      </table>
+      <p>Other indexes: <b>secondary</b> indexes (non-unique keys), <b>clustered</b> indexes (row stored in the index) vs heap files, <b>multi-column</b> and spatial indexes (R-trees), <b>full-text and fuzzy</b> indexes, and <b>in-memory databases</b>, which are fast mostly because they avoid encoding data for disk.</p>
+      <div class="section-foot"><span class="readout">Lesson 3 of 5</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="OLTP vs OLAP">
+      <h2><span class="n">04</span>Transactions vs analytics</h2>
+<table class="cmp">
+        <tr><th></th><th>Transaction processing (OLTP)</th><th>Analytics (OLAP)</th></tr>
+        <tr><td>Reads</td><td>Few rows by key</td><td>Aggregates over millions of rows</td></tr>
+        <tr><td>Writes</td><td>Random, low-latency, from users</td><td>Bulk imports (ETL) or event streams</td></tr>
+        <tr><td>Users</td><td>End users via the app</td><td>Analysts and dashboards</td></tr>
+        <tr><td>Data</td><td>Current state</td><td>History of events</td></tr>
+        <tr><td>Size</td><td>Gigabytes to terabytes</td><td>Terabytes to petabytes</td></tr>
+      </table>
+      <p>Running heavy analytics on the production database would hurt users, so companies copy data into a separate <b>data warehouse</b> via <b>ETL</b> (extract, transform, load). Warehouses usually use a <b>star schema</b>: a huge central <b>fact table</b> (one row per event, such as a sale) with foreign keys into <b>dimension tables</b> (who, what, where, when). Normalising dimensions further gives a <b>snowflake schema</b>.</p>
+      <div class="section-foot"><span class="readout">Lesson 4 of 5</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Column storage">
+      <h2><span class="n">05</span>Read only the columns you need</h2>
+<p>Fact tables can have hundreds of columns, but a typical query touches four or five. A row store must read entire rows. A <b>column store</b> keeps each column in its own file, so it reads only what's needed. Columns also compress superbly (few distinct values per column, so bitmaps and run-length encoding shine) and suit CPU-friendly <b>vectorised processing</b>.</p>
+      <p>Sorting rows by a common filter column (e.g. date) makes range queries fast and compression even better. Writes are harder, so column stores buffer them LSM-style. <b>Materialised views</b> and <b>data cubes</b> precompute common aggregates for speed, at the cost of flexibility.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Row store vs column store</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Rows (millions) <b id="rcRV"></b><input type="range" id="rcR" min="1" max="1000" value="500"></label>
+            <label>Columns in the table <b id="rcCV"></b><input type="range" id="rcC" min="5" max="300" value="100"></label>
+            <label>Columns used by the query <b id="rcUV"></b><input type="range" id="rcU" min="1" max="20" value="4"></label>
+            <label>Column compression ratio <b id="rcXV"></b><input type="range" id="rcX" min="1" max="20" value="6"></label>
+          </div>
+          <div id="rcBars" style="margin-top:8px"></div>
+          <div class="work" id="rcWork"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 5 of 5</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Idea</th><th>Remember</th></tr>
+        <tr><td>Index trade-off</td><td>Faster reads, slower writes</td></tr>
+        <tr><td>Hash index</td><td>Key → offset map; keys must fit in RAM; no range scans</td></tr>
+        <tr><td>LSM-tree</td><td>Memtable → SSTables → compaction; fast writes</td></tr>
+        <tr><td>B-tree</td><td>Fixed pages, in-place updates, WAL; fast predictable reads</td></tr>
+        <tr><td>OLTP vs OLAP</td><td>Point lookups vs big aggregates; warehouse via ETL</td></tr>
+        <tr><td>Star schema</td><td>Fact table + dimension tables</td></tr>
+        <tr><td>Column store</td><td>Read only needed columns; great compression</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=lsm+tree+vs+b+tree+explained">LSM trees vs B-trees</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=columnar+database+explained">Column-oriented databases</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://github.com/facebook/rocksdb/wiki/RocksDB-Overview">RocksDB wiki: overview</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.sqlite.org/fileformat.html">SQLite: database file format (B-trees)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://parquet.apache.org/docs/concepts/">Apache Parquet: concepts</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-2.html"><span class="num">← PREVIOUS</span><h3>DDIA 2 · Data models and query languages</h3></a>
+        <a class="card" href="ddia-4.html" style="text-align:right"><span class="num">NEXT →</span><h3>DDIA 4 · Encoding and evolution</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-3.js?v=1"></script>
+</body>
+</html>

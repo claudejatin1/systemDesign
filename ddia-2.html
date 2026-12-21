@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 2 · Data models and query languages · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .modelview { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  table.mini-t { border-collapse: collapse; font-family: var(--mono); font-size: 12px; margin: 4px 0 10px; }
+  table.mini-t td, table.mini-t th { border: 1px solid var(--border); padding: 3px 8px; }
+  table.mini-t th { background: var(--surface-2); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 2</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 02 · PART I · FOUNDATIONS</span>
+      <h1>Data models and query languages</h1>
+      <p>Every program layers one data model on top of another: objects in your code, then JSON or tables, then bytes on disk. The model you choose shapes what's easy and what's painful. This chapter compares the relational, document and graph models, and declarative versus imperative ways of asking questions.</p>
+      <div class="row"><span class="tag">⏱ ~50 min</span><span class="tag">4 lessons</span><span class="tag">3 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Relational vs document">
+      <h2><span class="n">01</span>Two ways to shape the same data</h2>
+<p>The <b>relational model</b> organises data into tables of rows, linked by keys, and lets a query optimiser decide how to fetch them. <b>Document databases</b> store self-contained, tree-shaped records (usually JSON). NoSQL grew from needs relational databases served poorly: very high write scale, specialised queries, freely changing schemas and open-source tooling.</p>
+      <p>Code is object-oriented but tables aren't, so translating between them needs glue (ORMs). This mismatch is sometimes called <b>impedance mismatch</b>. A document is closer to how many apps hold an object in memory, and loading it is one read thanks to <b>locality</b>.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · One musician profile, three models</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="mvRel">Relational</button><button class="btn" id="mvDoc">Document</button><button class="btn" id="mvGraph">Graph</button></div>
+          <div id="mvOut" style="margin-top:10px;overflow-x:auto"></div>
+          <div class="step-note" id="mvNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 4</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Relationships">
+      <h2><span class="n">02</span>One-to-many, many-to-one, many-to-many</h2>
+<p>Documents shine for <b>one-to-many</b> trees: a profile with its list of past gigs. They struggle when records point at each other:</p>
+      <ul>
+        <li><b>Many-to-one</b>: many musicians live in the same city. Storing a city <i>ID</i> instead of the text “Mumbai” avoids duplication, keeps spelling consistent, makes renames a one-row change, and supports translation. But IDs need lookups, i.e. joins.</li>
+        <li><b>Many-to-many</b>: musicians belong to many bands, bands have many musicians. Relational joins handle this naturally; in document stores the app often has to do several queries and join in code.</li>
+      </ul>
+      <p>Decades ago, the hierarchical and network models faced the same tension; the relational model won partly because the query optimiser, not the programmer, picks access paths. Today, choose by data shape: tree-like data with few cross-references fits documents; highly interconnected data fits relational or graph. Schema-on-read (documents) vs schema-on-write (relational) is like dynamic vs static typing: flexibility vs enforced structure. Many databases now support both JSON columns and joins.</p>
+      <div class="section-foot"><span class="readout">Lesson 2 of 4</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Query languages">
+      <h2><span class="n">03</span>Declarative vs imperative</h2>
+<p>An <b>imperative</b> query spells out the steps (loop, check, collect). A <b>declarative</b> query, like SQL or CSS, states the result you want and leaves the how to the system. That lets the database reorder work, use indexes and run in parallel without your code changing.</p>
+      <p><b>MapReduce</b> sits between: you write small <code>map</code> and <code>reduce</code> functions and the framework runs them across many machines. Those functions must be pure (no side effects) so they can be rerun anywhere.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Same question, two styles</div>
+        <div class="lab-body">
+          <p class="readout">Question: which songs longer than <b id="qlLV"></b> minutes are in the playlist?</p>
+          <div class="row"><input type="range" id="qlL" min="2" max="6" step="0.5" value="4"><label class="ctl"><input type="checkbox" id="qlIdx"> Database has an index on length</label></div>
+          <div class="two">
+            <div class="pane"><h4>Imperative</h4><pre class="code" id="qlImp"></pre></div>
+            <div class="pane"><h4>Declarative (SQL)</h4><pre class="code" id="qlDec"></pre></div>
+          </div>
+          <div class="work" id="qlOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 4</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Graph models">
+      <h2><span class="n">04</span>When everything connects to everything</h2>
+<p>If many-to-many relationships dominate, model data as a <b>graph</b>: <b>vertices</b> (people, places, events) and <b>edges</b> (knows, lives-in, reports-to). Graphs aren't limited to one kind of thing; one graph can hold many types.</p>
+      <ul>
+        <li><b>Property graphs</b> (Neo4j and similar): vertices and edges have IDs, labels and key-value properties. Queried with languages like <b>Cypher</b>.</li>
+        <li><b>Triple stores</b>: everything is (subject, predicate, object), queried with <b>SPARQL</b>.</li>
+        <li><b>Datalog</b>: a rule-based foundation where you define facts and rules and combine them.</li>
+      </ul>
+      <p>Graph queries are often about <b>variable-length paths</b> (“follow reports-to edges any number of times”). In SQL that needs recursive common table expressions and gets long; graph languages make it one line.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Who reports, at any depth, to this person?</div>
+        <div class="lab-body">
+          <div class="row"><select class="txt" id="grWho"></select><button class="btn primary" id="grRun">Traverse</button></div>
+          <svg id="grSvg" viewBox="0 0 700 250" style="margin-top:8px"></svg>
+          <div class="two"><div class="pane"><h4>Cypher-style</h4><pre class="code" id="grCy"></pre></div><div class="pane"><h4>SQL recursive CTE</h4><pre class="code" id="grSql"></pre></div></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 4</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Model</th><th>Good for</th><th>Weak at</th></tr>
+        <tr><td>Relational</td><td>Joins, many-to-one and many-to-many, ad-hoc queries</td><td>Object mismatch; rigid migrations (less so today)</td></tr>
+        <tr><td>Document</td><td>Self-contained trees, locality, flexible schema</td><td>Cross-document references and joins</td></tr>
+        <tr><td>Graph</td><td>Highly connected data, variable-length paths</td><td>Simple tabular workloads</td></tr>
+        <tr><td>Declarative queries</td><td colspan="2">Say what, not how: optimiser chooses indexes and parallelism</td></tr>
+        <tr><td>Schema-on-read vs -write</td><td colspan="2">Flexibility vs enforced structure (like dynamic vs static typing)</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=relational+vs+document+database+explained">Relational vs document databases</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=graph+database+explained+neo4j">Graph databases explained</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/datatype-json.html">PostgreSQL JSON types</a></li>
+          <li><a target="_blank" rel="noopener" href="https://neo4j.com/docs/cypher-manual/current/introduction/">Neo4j Cypher manual</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/queries-with.html">PostgreSQL WITH RECURSIVE</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-1.html"><span class="num">← PREVIOUS</span><h3>DDIA 1 · Reliable, scalable and maintainable applications</h3></a>
+        <a class="card" href="ddia-3.html" style="text-align:right"><span class="num">NEXT →</span><h3>DDIA 3 · Storage and retrieval</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-2.js?v=1"></script>
+</body>
+</html>

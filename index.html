@@ -89,6 +89,12 @@
   <div class="grid" id="chapterGrid"></div>
 </section>
 
+<section class="section-wrap" id="ddia">
+  <h2>Designing Data-Intensive Applications</h2>
+  <p class="sub">The deeper theory behind data systems, chapter by chapter: storage engines, replication, partitioning, transactions, consensus, batch and stream processing. Written in plain words with labs, flashcards and quizzes.</p>
+  <div class="grid" id="ddiaGrid"></div>
+</section>
+
 <section class="section-wrap" id="notes">
   <h2>Notes</h2>
   <p class="sub">Interactive study notes built from three open-source guides, rewritten in plain words with labs, flashcards and quizzes.</p>
@@ -96,7 +102,7 @@
 </section>
 
 <footer>
-  Study notes written in original words, using the book's chapter structure as a reference. Get the book for the full material.<br>Notes pages draw on the <a href="https://github.com/donnemartin/system-design-primer" target="_blank" rel="noopener">System Design Primer</a>, <a href="https://github.com/ashishps1/awesome-low-level-design" target="_blank" rel="noopener">awesome-low-level-design</a> and <a href="https://jugaldb.github.io/faang-interview-prep/" target="_blank" rel="noopener">FAANG Interview Prep</a>.<br>
+  Study notes written in original words, using the book's chapter structure as a reference. Get the book for the full material.<br>DDIA pages are original study notes that follow the chapter topics of Martin Kleppmann's <i>Designing Data-Intensive Applications</i>; get the book for the full material.<br>Notes pages draw on the <a href="https://github.com/donnemartin/system-design-primer" target="_blank" rel="noopener">System Design Primer</a>, <a href="https://github.com/ashishps1/awesome-low-level-design" target="_blank" rel="noopener">awesome-low-level-design</a> and <a href="https://jugaldb.github.io/faang-interview-prep/" target="_blank" rel="noopener">FAANG Interview Prep</a>.<br>
   <button class="btn" id="resetBtn" style="margin-top:12px">Reset my progress</button>
 </footer>
 
@@ -125,6 +131,31 @@ const NOTES = [
   { id: "notes-lld", title: "Low-level design", blurb: "OOP, SOLID, design patterns, UML, concurrency, and how to answer LLD problems like the parking lot.", source: "awesome-low-level-design", sections: 8, labs: 5 },
   { id: "notes-interview-prep", title: "Interview prep playbook", blurb: "Prep plans, resumes, referrals, online assessments, coding patterns, behavioural stories and offers.", source: "FAANG Interview Prep", sections: 8, labs: 6 }
 ];
+const DDIA = [
+  { n: 1, part: "Part I", title: "Reliable, scalable and maintainable applications", blurb: "Faults vs failures, load parameters, percentiles and tail latency, maintainability.", sections: 5, labs: 3, live: true },
+  { n: 2, part: "Part I", title: "Data models and query languages", blurb: "Relational, document and graph models; declarative vs imperative queries.", sections: 4, labs: 3, live: true },
+  { n: 3, part: "Part I", title: "Storage and retrieval", blurb: "Hash indexes, LSM-trees, B-trees, OLTP vs OLAP, column storage.", sections: 5, labs: 4, live: true },
+  { n: 4, part: "Part I", title: "Encoding and evolution", blurb: "JSON vs binary formats, schema evolution, dataflow through databases, services and messages.", sections: 4, labs: 3, live: true },
+  { n: 5, part: "Part II", title: "Replication", blurb: "Leaders and followers, replication lag, multi-leader and leaderless replication.", sections: 5, labs: 4, live: false },
+  { n: 6, part: "Part II", title: "Partitioning", blurb: "Key-range and hash partitioning, secondary indexes, rebalancing and routing.", sections: 4, labs: 3, live: false },
+  { n: 7, part: "Part II", title: "Transactions", blurb: "ACID, isolation levels, lost updates, write skew, serializability.", sections: 5, labs: 4, live: false },
+  { n: 8, part: "Part II", title: "The trouble with distributed systems", blurb: "Unreliable networks and clocks, process pauses, quorums and fencing.", sections: 4, labs: 3, live: false },
+  { n: 9, part: "Part II", title: "Consistency and consensus", blurb: "Linearizability, ordering, total order broadcast, two-phase commit, consensus.", sections: 5, labs: 3, live: false },
+  { n: 10, part: "Part III", title: "Batch processing", blurb: "Unix pipelines, MapReduce, joins, dataflow engines.", sections: 4, labs: 3, live: false },
+  { n: 11, part: "Part III", title: "Stream processing", blurb: "Message brokers, logs, change data capture, event sourcing, windows and joins.", sections: 5, labs: 3, live: false },
+  { n: 12, part: "Part III", title: "The future of data systems", blurb: "Data integration, unbundling databases, correctness and ethics.", sections: 4, labs: 2, live: false }
+];
+function renderDDIA() {
+  const P = SD.Progress, g = document.getElementById("ddiaGrid");
+  g.innerHTML = DDIA.map(c => {
+    const head = `<span class="num">DDIA ${String(c.n).padStart(2, "0")} · ${c.part.toUpperCase()}</span><h3>${c.title}</h3><p>${c.blurb}</p>`;
+    if (!c.live) return `<div class="card locked">${head}<div class="row"><span class="tag">Coming soon</span></div></div>`;
+    const id = "ddia-" + c.n, pct = P.percent(id, c.sections), q = P.chapter(id).quiz;
+    return `<a class="card" href="${id}.html">${head}
+      <div class="row">${pct === 100 ? '<span class="tag done">Completed</span>' : pct ? `<span class="tag live">${pct}% done</span>` : '<span class="tag live">Available</span>'}<span class="tag">${c.sections} lessons · ${c.labs} labs · quiz</span>${q ? `<span class="tag done">Quiz ${q.score}/${q.total}</span>` : ""}</div>
+      <div class="meter"><i style="width:${pct}%"></i></div></a>`;
+  }).join("");
+}
 function renderNotes() {
   const P = SD.Progress, g = document.getElementById("notesGrid");
   g.innerHTML = NOTES.map(n => {
@@ -136,6 +167,7 @@ function renderNotes() {
 }
 
 function render() {
+  renderDDIA();
   renderNotes();
   const P = SD.Progress;
   const grid = document.getElementById("chapterGrid");
