@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 10 · Batch processing · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 10</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 10 · PART III · DERIVED DATA</span>
+      <h1>Batch processing</h1>
+      <p>Part III is about derived data: data produced from other data, such as caches, indexes, aggregates and machine-learning features. Batch processing takes a large, fixed input, runs a job over all of it, and produces output, measured by throughput rather than response time. This chapter goes from Unix pipelines to MapReduce to modern dataflow engines.</p>
+      <div class="row"><span class="tag">⏱ ~50 min</span><span class="tag">4 lessons</span><span class="tag">3 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Unix pipelines">
+      <h2><span class="n">01</span>Small tools, one interface</h2>
+<p>Three kinds of systems: <b>services</b> (online, respond to requests, measured by latency), <b>batch jobs</b> (offline, process bounded input, measured by throughput) and <b>stream processors</b> (near-real-time, in between).</p>
+      <p>A chain of Unix tools is already a powerful batch processor. The <b>Unix philosophy</b>: each program does one thing well; output of one becomes input of another; all share a uniform interface (a stream of lines); inputs are treated as immutable, so you can rerun and experiment freely. <code>sort</code> even spills to disk when data exceeds memory, which is the same idea MapReduce scales up.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Top pages from an access log</div>
+        <div class="lab-body">
+          <div class="row" id="upSteps"></div>
+          <pre class="code" id="upCmd"></pre>
+          <pre class="code" id="upOut" style="max-height:220px"></pre>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 4</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="MapReduce">
+      <h2><span class="n">02</span>Unix pipelines across a thousand machines</h2>
+<p><b>MapReduce</b> reads files from a distributed filesystem (like HDFS), which spreads blocks across machines and replicates them. A job has two functions you write:</p>
+      <ol>
+        <li><b>Map</b> runs on each input record and emits key-value pairs.</li>
+        <li>The framework <b>shuffles</b>: it partitions pairs by key, sorts them, and sends each partition to a reducer. Mappers run close to their data where possible.</li>
+        <li><b>Reduce</b> receives all values for a key, in sorted order, and produces output.</li>
+      </ol>
+      <p>Jobs are chained into <b>workflows</b> by writing to and reading from files. Failed tasks are simply rerun, because inputs are immutable and outputs are discarded on failure.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Word count, step by step</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" id="mrPrev">← Back</button><button class="btn primary" id="mrNext">Next phase →</button></div>
+          <div class="lanes" id="mrLanes"></div>
+          <div class="step-note" id="mrNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 4</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Joins in batch jobs">
+      <h2><span class="n">03</span>Reduce-side and map-side joins</h2>
+<p>Batch jobs join whole datasets (say, every click event with its user profile), not single rows. Rather than querying a remote database per record, copy the data into the batch system and join locally.</p>
+      <ul>
+        <li><b>Sort-merge join (reduce-side):</b> mappers emit both datasets keyed by user ID; the shuffle brings each user's profile and events to the same reducer. Works for any sizes, but shuffles everything.</li>
+        <li><b>Hot keys:</b> a celebrity with millions of events overloads one reducer. Spread that key across several reducers and replicate the other side to each.</li>
+        <li><b>Broadcast hash join (map-side):</b> if one dataset is small enough for memory, load it into every mapper as a hash table and join while scanning the big one. No shuffle.</li>
+        <li><b>Partitioned hash join:</b> if both sides are partitioned the same way, each mapper joins one matching pair of partitions.</li>
+      </ul>
+      <div class="lab">
+        <div class="lab-head">Lab · Choose a join strategy</div>
+        <div class="lab-body">
+          <div class="calc-grid">
+            <label>Small side size (GB) <b id="jnSV"></b><input type="range" id="jnS" min="0" max="3" step="0.1" value="0.5"></label>
+            <label>Memory per mapper (GB) <b id="jnMV"></b><input type="range" id="jnM" min="1" max="64" value="8"></label>
+            <label><span><input type="checkbox" id="jnPart"> Both sides already partitioned the same way</span></label>
+            <label><span><input type="checkbox" id="jnHot"> Some keys are very hot</span></label>
+          </div>
+          <div class="work" id="jnOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 4</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Beyond MapReduce">
+      <h2><span class="n">04</span>Outputs, comparisons and dataflow engines</h2>
+<p>Batch output is usually not a report but a <b>dataset</b>: a search index, or a key-value database built as files and bulk-loaded into servers. Writing to a live database record by record from inside a job is slow and breaks the clean “rerun on failure” model.</p>
+      <p>Compared with MPP databases, Hadoop-style systems store any kind of raw data (“dump first, model later”), run arbitrary code, and tolerate task failures by rerunning tasks rather than whole queries.</p>
+      <p>MapReduce writes every intermediate result to the distributed filesystem, which is slow. <b>Dataflow engines</b> (Spark, Flink, Tez) treat the whole workflow as one graph of operators, pipeline data between them, sort only when needed, keep intermediate state in memory or local disk, and recompute lost pieces from lineage. <b>Graph processing</b> uses the bulk synchronous parallel model (Pregel): vertices send messages to each other in rounds until nothing changes. Higher-level APIs (Spark DataFrames, Hive, SQL on Spark) bring declarative query optimisation back to batch.</p>
+      <div class="section-foot"><span class="readout">Lesson 4 of 4</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Idea</th><th>Remember</th></tr>
+        <tr><td>Batch vs online</td><td>Throughput over bounded input vs latency per request</td></tr>
+        <tr><td>Unix philosophy</td><td>Small tools, uniform interface, immutable inputs</td></tr>
+        <tr><td>MapReduce</td><td>Map → shuffle (partition + sort) → reduce; rerun failed tasks</td></tr>
+        <tr><td>Reduce-side join</td><td>Sort-merge by key; general but shuffles everything</td></tr>
+        <tr><td>Map-side join</td><td>Broadcast small side, or join co-partitioned inputs</td></tr>
+        <tr><td>Output</td><td>Build datasets/indexes as files; don't write row by row to live DBs</td></tr>
+        <tr><td>Dataflow engines</td><td>Spark/Flink: one operator graph, less materialisation</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=mapreduce+explained">MapReduce explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=spark+vs+mapreduce+explained">Apache Spark vs MapReduce</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/">Original MapReduce paper</a></li>
+          <li><a target="_blank" rel="noopener" href="https://spark.apache.org/docs/latest/rdd-programming-guide.html">Apache Spark: RDD programming guide</a></li>
+          <li><a target="_blank" rel="noopener" href="https://research.google/pubs/pregel-a-system-for-large-scale-graph-processing/">Pregel paper</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-9.html"><span class="num">← PREVIOUS</span><h3>DDIA 9 · Consistency and consensus</h3></a>
+        <a class="card" href="ddia-11.html" style="text-align:right"><span class="num">NEXT →</span><h3>DDIA 11 · Stream processing</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-10.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 12 · The future of data systems · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  .eth label { display: flex; gap: 8px; padding: 6px 0; font-size: 14.5px; border-bottom: 1px dashed var(--border); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 12</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 12 · PART III · DERIVED DATA</span>
+      <h1>The future of data systems</h1>
+      <p>The last chapter steps back to ask how all these pieces should fit together. No single tool does everything, so applications combine many, connected by streams of derived data. It closes with what it takes to build systems that are correct, and systems that treat the people whose data they hold with respect.</p>
+      <div class="row"><span class="tag">⏱ ~45 min</span><span class="tag">4 lessons</span><span class="tag">2 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Data integration">
+      <h2><span class="n">01</span>Combine specialised tools by deriving data</h2>
+<p>Every tool has a sweet spot, so real systems use several: an OLTP database, a search index, caches, a warehouse, ML pipelines. The question becomes how to keep them consistent.</p>
+      <ul>
+        <li>Pick one <b>system of record</b> and derive the others from its change log in a defined order (CDC or event sourcing), instead of letting the app write to all of them (dual writes).</li>
+        <li>A single totally ordered log doesn't scale to every situation (multiple data centres, microservices, offline clients), but <b>causality</b> can often be captured explicitly where it matters.</li>
+        <li><b>Batch and stream</b> are two ways of deriving data. Batch is great for reprocessing history (e.g. migrating to a new schema gradually); streams keep derived data fresh. Rather than running both in parallel and merging (the lambda architecture), modern engines can do both with one codebase.</li>
+      </ul>
+      <div class="section-foot"><span class="readout">Lesson 1 of 4</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Unbundling databases">
+      <h2><span class="n">02</span>The database turned inside out</h2>
+<p>A database already contains features like secondary indexes, materialised views, replication logs and triggers. Conceptually, a whole organisation's dataflow is the same thing at a bigger scale: a <b>log</b> of changes feeding many derived views, each maintained by a small stream processor.</p>
+      <ul>
+        <li><b>Federated</b> (unifying reads): one query interface over many storage systems.</li>
+        <li><b>Unbundled</b> (unifying writes): synchronising writes across systems via the log, with loose coupling, so a slow consumer doesn't hold back the others.</li>
+      </ul>
+      <p>Applications become <b>dataflow</b>: state changes flow through deterministic functions into derived state, like a spreadsheet recalculating cells. Caches and indexes stop being things the app must manually invalidate. This can extend all the way to the client: servers push state changes to devices that keep local views up to date, instead of clients polling.</p>
+      <div class="section-foot"><span class="readout">Lesson 2 of 4</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Aiming for correctness">
+      <h2><span class="n">03</span>End-to-end guarantees and verification</h2>
+<p>Transactions alone don't make an app correct. A user clicking “pay” twice, a retry after a timeout, or a bug can still cause duplicates. The <b>end-to-end argument</b>: some guarantees can only be fully provided by the endpoints. For example, generate a unique <b>request ID</b> on the client and have the database reject duplicates, so a request is applied once however many times it's retried.</p>
+      <p><b>Constraints</b> such as unique usernames can be enforced in a log-based system by routing all requests for the same value to the same partition and processing them in order. Multi-partition operations can be split into stages that are each correct, connected by the log.</p>
+      <p>Separate two meanings of consistency: <b>timeliness</b> (users see up-to-date state; a temporary violation can be fixed by waiting) and <b>integrity</b> (no corruption or lost data; a violation is permanent). Integrity is far more important, and many apps can relax timeliness, apologising and compensating afterwards (as businesses do for overbooking).</p>
+      <p><b>Trust, but verify:</b> hardware and software have bugs, so build in auditing: check derived data against its source, keep immutable logs, run end-to-end integrity checks continuously.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · A double-tapped “Pay” button</div>
+        <div class="lab-body">
+          <div class="row"><label class="ctl"><input type="checkbox" id="idOn"> Client sends a unique request ID; server deduplicates</label><button class="btn primary" id="idTap">Tap “Pay ₹499”</button><button class="btn" id="idRetry">Network timeout → app retries</button><button class="btn" id="idReset">Reset</button></div>
+          <div class="kpis"><div class="kpi"><b id="idCharged">₹0</b><span>charged</span></div><div class="kpi"><b id="idReq">0</b><span>requests received</span></div></div>
+          <div class="log" id="idLog" style="height:120px"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 3 of 4</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Doing the right thing">
+      <h2><span class="n">04</span>Data is about people</h2>
+<p>Data systems shape people's lives. <b>Predictive analytics</b> decides who gets a loan, insurance, a job interview or extra police attention. Algorithms trained on biased history can encode and amplify that bias, while appearing objective, and people can be locked out without explanation or recourse.</p>
+      <p><b>Tracking</b> that started as product analytics can become surveillance when the business model is advertising. Users rarely give meaningful consent: they can't see what's collected, how it's combined, or opt out without losing the service. Data is also a liability: it can leak, be misused by future owners, or be demanded by governments.</p>
+      <p>Engineers have a responsibility to ask what the system does to people, collect only what's needed, delete what's no longer needed, and give users real control.</p>
+      <div class="lab">
+        <div class="lab-head">Lab · Review a feature that uses personal data</div>
+        <div class="lab-body">
+          <div class="eth" id="ethList"></div>
+          <div class="step-note" id="ethNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 4</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Idea</th><th>Remember</th></tr>
+        <tr><td>System of record</td><td>One source of truth; derive the rest from its log</td></tr>
+        <tr><td>Batch + stream</td><td>Reprocess history and stay fresh; one engine can do both</td></tr>
+        <tr><td>Unbundling</td><td>Log + derived views = database features across an organisation</td></tr>
+        <tr><td>End-to-end</td><td>Request IDs and dedupe at the endpoints, not just transactions</td></tr>
+        <tr><td>Timeliness vs integrity</td><td>Late is fixable; corrupt is permanent</td></tr>
+        <tr><td>Trust, but verify</td><td>Continuous auditing of derived data</td></tr>
+        <tr><td>Ethics</td><td>Bias, surveillance, consent, minimisation, deletion</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=turning+the+database+inside+out+talk">Turning the database inside out</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=data+ethics+software+engineers">Data ethics for engineers</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://martin.kleppmann.com/2015/03/04/turning-the-database-inside-out.html">Kleppmann: Turning the database inside-out</a></li>
+          <li><a target="_blank" rel="noopener" href="https://web.mit.edu/Saltzer/www/publications/endtoend/endtoend.pdf">End-to-end arguments in system design (paper)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.acm.org/code-of-ethics">ACM Code of Ethics</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-11.html"><span class="num">← PREVIOUS</span><h3>DDIA 11 · Stream processing</h3></a>
+        <a class="card" href="index.html#ddia" style="text-align:right"><span class="num">NEXT →</span><h3>⌂ Back to home</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-12.js?v=1"></script>
+</body>
+</html>

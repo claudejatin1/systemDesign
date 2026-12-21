@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDIA 11 · Stream processing · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SD Studio">
+<link rel="stylesheet" href="assets/styles.css?v=5">
+<script src="assets/app.js?v=4"></script>
+<style>
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scen { font-weight: 600; margin: 6px 0 10px; white-space: pre-wrap; }
+  .calc-grid label b { color: var(--text); font-family: var(--mono); }
+  .work { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+  .work .r { color: var(--accent); font-weight: 700; }
+  .txt { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+  .queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .queues .q { background: var(--surface-2); border-radius: 10px; padding: 8px; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+  .queues .q h5 { margin: 0 0 4px; font-size: 12px; }
+  .queues .q div { padding: 2px 5px; margin: 2px 0; background: var(--surface); border-radius: 5px; animation: fadeIn .25s ease both; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hostrow { display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .hostrow .b { height: 14px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .hostrow .b i { display: block; height: 100%; transition: width .3s; background: var(--accent); }
+
+  pre.code { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 8px 0; }
+  .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .mini .pane h4 { margin-top: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cells span { font-family: var(--mono); font-size: 11.5px; padding: 4px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); animation: fadeIn .25s ease both; }
+  .cells span.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .cells span.dead { opacity: .4; text-decoration: line-through; }
+  .cells span.good { border-color: var(--good); }
+  .cells span.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .lanes { display: grid; gap: 8px; margin-top: 8px; }
+  .lanes .ln { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .lanes .ln > div { min-height: 30px; background: var(--surface-2); border-radius: 8px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+</style>
+</head>
+<body>
+<div class="read-bar" id="readBar"></div>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocToggle">☰ Lessons</button>
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <span class="progress-pill" id="chapterPill">0% complete</span>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <h4>DDIA 11</h4>
+    <ol id="tocList"></ol>
+    <h4 style="margin-top:18px">Practice</h4>
+    <ol>
+      <li><a href="#summary"><span class="chk">★</span>Cheat sheet</a></li>
+      <li><a href="#flashcards"><span class="chk">★</span>Flashcards</a></li>
+      <li><a href="#quiz"><span class="chk">★</span>Quiz</a></li>
+      <li><a href="#resources"><span class="chk">★</span>Watch &amp; read more</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <div class="chapter-head">
+      <span class="eyebrow">DDIA · CHAPTER 11 · PART III · DERIVED DATA</span>
+      <h1>Stream processing</h1>
+      <p>Real data never really ends: users keep clicking and sensors keep reporting. Instead of waiting a day to batch it up, stream processing handles each event shortly after it happens. This chapter covers how events are delivered, how databases and streams turn out to be two views of the same thing, and how to reason about time, joins and failures in a stream.</p>
+      <div class="row"><span class="tag">⏱ ~60 min</span><span class="tag">5 lessons</span><span class="tag">3 labs</span><span class="tag">Designing Data-Intensive Applications</span><span class="tag">Quiz + flashcards</span></div>
+    </div>
+
+    <section class="lesson" id="s1" data-title="Delivering events">
+      <h2><span class="n">01</span>Messaging systems and partitioned logs</h2>
+<p>An <b>event</b> is a small, immutable record that something happened, with a timestamp. Producers publish events; consumers subscribe. Two questions shape every messaging system: what happens if producers are faster than consumers (drop, buffer, or apply back pressure)? And what happens if a node crashes (are messages lost)?</p>
+      <div class="two">
+        <div class="pane"><h4>Traditional brokers (AMQP / JMS style)</h4><p>RabbitMQ, ActiveMQ. Messages are deleted once acknowledged. Consumers can share a queue for <b>load balancing</b>, or each get a copy for <b>fan-out</b>. Unacknowledged messages are redelivered, possibly out of order. Good when each message is an independent task.</p></div>
+        <div class="pane"><h4>Log-based brokers</h4><p>Kafka, Kinesis. Messages are appended to a <b>partitioned log</b> on disk and kept for a while. Each consumer tracks its <b>offset</b>; reading doesn't delete anything, so you can replay history or add new consumers later. Order is guaranteed within a partition. A slow consumer just falls behind.</p></div>
+      </div>
+      <div class="lab">
+        <div class="lab-head">Lab · Consumers reading a partitioned log</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn primary" id="plProd">Produce 5 events</button><button class="btn" id="plA">Consumer group A reads 3</button><button class="btn" id="plB">Consumer group B reads 3</button><button class="btn" id="plReplay">Replay group B from offset 0</button></div>
+          <div class="lanes" id="plLanes"></div>
+          <div class="step-note" id="plNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 1 of 5</span><button class="btn mark-done" data-sec="s1">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s2" data-title="Databases and streams">
+      <h2><span class="n">02</span>Change data capture and event sourcing</h2>
+<p>A replication log is a stream of database writes. Making that stream available to other systems keeps them in sync without the race conditions of <b>dual writes</b> (where the app writes to both a database and a search index, and they can end up disagreeing).</p>
+      <ul>
+        <li><b>Change data capture (CDC):</b> observe every change written to a database and publish it as a stream, in the same order. Search indexes, caches and warehouses follow along as consumers. Log compaction keeps only the latest value per key so a new consumer can rebuild from the start.</li>
+        <li><b>Event sourcing:</b> the application records <i>what the user did</i> as immutable events (“item added to cart”), not the resulting state. Current state is derived by replaying events, and snapshots speed that up. Commands are validated before becoming events.</li>
+      </ul>
+      <p>The big idea: the <b>log of changes is the source of truth</b>; the database's current contents are a cached view of the latest values. Immutability gives auditability, easy recovery from bugs, and several different read views from one log. (Truly deleting data, e.g. for privacy, then needs special handling.)</p>
+      <div class="lab">
+        <div class="lab-head">Lab · An event-sourced wallet</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn" data-w="100">+ Top up ₹100</button><button class="btn" data-w="-30">− Pay ₹30</button><button class="btn" data-w="-500">− Pay ₹500</button><button class="btn" id="esSnap">Take snapshot</button><button class="btn primary" id="esReplay">Rebuild state from log</button></div>
+          <div class="cells" id="esLog"></div>
+          <div class="work" id="esOut"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 2 of 5</span><button class="btn mark-done" data-sec="s2">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s3" data-title="Processing streams">
+      <h2><span class="n">03</span>What you can do with a stream</h2>
+<ul>
+        <li><b>Complex event processing:</b> store queries, stream data past them, and raise an alert on a pattern (e.g. a series of failed logins).</li>
+        <li><b>Stream analytics:</b> rates, rolling averages, and comparisons over time windows, often with probabilistic structures (Bloom filters, HyperLogLog).</li>
+        <li><b>Maintaining materialised views:</b> caches, search indexes and aggregates kept up to date from a change stream.</li>
+        <li><b>Search on streams:</b> match each new document against stored queries (alerts for new listings).</li>
+      </ul>
+      <p>Tools: Apache Flink, Kafka Streams, Spark Streaming, Apache Beam and others.</p>
+      <div class="section-foot"><span class="readout">Lesson 3 of 5</span><button class="btn mark-done" data-sec="s3">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s4" data-title="Reasoning about time">
+      <h2><span class="n">04</span>Event time vs processing time, and windows</h2>
+<p>An event has an <b>event time</b> (when it happened on the device) and a <b>processing time</b> (when the processor saw it). They differ because of queueing, network delays, restarts and offline phones, sometimes by hours. Windowing by processing time produces wrong spikes and dips. Windowing by event time is right, but you can never be sure all events for a window have arrived: emit when a <b>watermark</b> says “probably done”, and handle <b>stragglers</b> by dropping them or publishing a correction.</p>
+      <table class="cmp">
+        <tr><th>Window</th><th>Shape</th></tr>
+        <tr><td>Tumbling</td><td>Fixed length, no overlap (every minute)</td></tr>
+        <tr><td>Hopping</td><td>Fixed length, overlapping (5-minute windows every minute)</td></tr>
+        <tr><td>Sliding</td><td>All events within some interval of each other</td></tr>
+        <tr><td>Session</td><td>Groups a user's events until a gap of inactivity</td></tr>
+      </table>
+      <div class="lab">
+        <div class="lab-head">Lab · Late events and one-minute windows</div>
+        <div class="lab-body">
+          <div class="row"><button class="btn on" id="twEvent">Window by event time</button><button class="btn" id="twProc">Window by processing time</button><label class="ctl">Network delay spike <input type="range" id="twD" min="0" max="90" value="45"> <b id="twDV"></b></label></div>
+          <div id="twBars" style="margin-top:10px"></div>
+          <div class="step-note" id="twNote"></div>
+        </div>
+      </div>
+      <div class="section-foot"><span class="readout">Lesson 4 of 5</span><button class="btn mark-done" data-sec="s4">Mark as done</button></div>
+    </section>
+    <section class="lesson" id="s5" data-title="Joins and fault tolerance">
+      <h2><span class="n">05</span>Joining streams, and exactly-once effects</h2>
+<table class="cmp">
+        <tr><th>Join</th><th>Example</th><th>State kept</th></tr>
+        <tr><td>Stream–stream (window join)</td><td>Match searches with clicks within an hour</td><td>Recent events from both streams</td></tr>
+        <tr><td>Stream–table (enrichment)</td><td>Add the user's profile to each activity event</td><td>A local copy of the table, kept fresh via CDC</td></tr>
+        <tr><td>Table–table (view maintenance)</td><td>Keep a cached feed up to date as posts and follows change</td><td>Both tables' current state</td></tr>
+      </table>
+      <p>Joins over changing data must decide which version of the table to use: results can be nondeterministic unless the joined record's version is recorded.</p>
+      <p><b>Fault tolerance:</b> streams never end, so you can't just rerun the job. Approaches: <b>microbatching</b> (tiny batches, Spark Streaming), <b>checkpointing</b> state periodically (Flink), atomic commit of outputs and offsets together, and making writes <b>idempotent</b> (record the offset with each write so a replay doesn't double-apply). The result is <b>effectively-once</b> processing: an event's effect appears once even if it is processed more than once.</p>
+      <div class="section-foot"><span class="readout">Lesson 5 of 5</span><button class="btn mark-done" data-sec="s5">Mark as done</button></div>
+    </section>
+
+    <section class="lesson" id="summary">
+      <h2><span class="n">★</span>Cheat sheet</h2>
+<table class="cmp">
+        <tr><th>Idea</th><th>Remember</th></tr>
+        <tr><td>Traditional broker</td><td>Delete on ack; load balancing or fan-out; may reorder</td></tr>
+        <tr><td>Log-based broker</td><td>Partitioned append-only log; consumer offsets; replayable</td></tr>
+        <tr><td>CDC</td><td>Publish a database's changes as a stream; avoid dual writes</td></tr>
+        <tr><td>Event sourcing</td><td>Store user actions as immutable events; derive state</td></tr>
+        <tr><td>Event vs processing time</td><td>Window by event time; watermarks; stragglers</td></tr>
+        <tr><td>Windows</td><td>Tumbling, hopping, sliding, session</td></tr>
+        <tr><td>Stream joins</td><td>Stream–stream, stream–table, table–table</td></tr>
+        <tr><td>Fault tolerance</td><td>Microbatching, checkpoints, idempotence → effectively-once</td></tr>
+      </table>
+    </section>
+
+    <section class="lesson" id="flashcards">
+      <h2><span class="n">★</span>Flashcards</h2>
+      <div class="flash-wrap">
+        <div class="flashcard" id="fc"><div class="face front" id="fcFront"></div><div class="face back" id="fcBack"></div></div>
+        <div class="flash-ctl"><button class="btn" id="fcPrev">←</button><span class="readout" id="fcPos"></span><button class="btn" id="fcNext">→</button><button class="btn" id="fcShuffle">Shuffle</button></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="quiz">
+      <h2><span class="n">★</span>Quiz</h2>
+      <div id="quizBox"></div>
+      <div class="row" style="margin-top:14px"><span class="score" id="quizScore"></span><button class="btn" id="quizRetry">Retry</button></div>
+    </section>
+
+    <section class="lesson" id="resources">
+      <h2><span class="n">★</span>Watch &amp; read more</h2>
+      <div class="two">
+        <div class="pane"><h4>🎬 Videos (YouTube searches)</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=apache+kafka+explained">Kafka explained</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=event+time+processing+time+watermarks+streaming">Event time vs processing time</a></li>
+        </ul></div>
+        <div class="pane"><h4>📚 Reading</h4><ul>
+          <li><a target="_blank" rel="noopener" href="https://kafka.apache.org/intro">Apache Kafka: introduction</a></li>
+          <li><a target="_blank" rel="noopener" href="https://debezium.io/documentation/reference/stable/index.html">Debezium (change data capture)</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.oreilly.com/radar/the-world-beyond-batch-streaming-101/">Streaming 101 (O'Reilly Radar)</a></li>
+        </ul></div>
+      </div>
+      <div class="pager">
+        <a class="card" href="ddia-10.html"><span class="num">← PREVIOUS</span><h3>DDIA 10 · Batch processing</h3></a>
+        <a class="card" href="ddia-12.html" style="text-align:right"><span class="num">NEXT →</span><h3>DDIA 12 · The future of data systems</h3></a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/ddia-kit.js?v=1"></script>
+<script src="assets/ddia-11.js?v=1"></script>
+</body>
+</html>

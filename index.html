@@ -141,9 +141,9 @@ const DDIA = [
   { n: 7, part: "Part II", title: "Transactions", blurb: "ACID, isolation levels, lost updates, write skew, serializability.", sections: 5, labs: 4, live: true },
   { n: 8, part: "Part II", title: "The trouble with distributed systems", blurb: "Unreliable networks and clocks, process pauses, quorums and fencing.", sections: 4, labs: 3, live: true },
   { n: 9, part: "Part II", title: "Consistency and consensus", blurb: "Linearizability, ordering, total order broadcast, two-phase commit, consensus.", sections: 5, labs: 3, live: true },
-  { n: 10, part: "Part III", title: "Batch processing", blurb: "Unix pipelines, MapReduce, joins, dataflow engines.", sections: 4, labs: 3, live: false },
-  { n: 11, part: "Part III", title: "Stream processing", blurb: "Message brokers, logs, change data capture, event sourcing, windows and joins.", sections: 5, labs: 3, live: false },
-  { n: 12, part: "Part III", title: "The future of data systems", blurb: "Data integration, unbundling databases, correctness and ethics.", sections: 4, labs: 2, live: false }
+  { n: 10, part: "Part III", title: "Batch processing", blurb: "Unix pipelines, MapReduce, joins, dataflow engines.", sections: 4, labs: 3, live: true },
+  { n: 11, part: "Part III", title: "Stream processing", blurb: "Message brokers, logs, change data capture, event sourcing, windows and joins.", sections: 5, labs: 3, live: true },
+  { n: 12, part: "Part III", title: "The future of data systems", blurb: "Data integration, unbundling databases, correctness and ethics.", sections: 4, labs: 2, live: true }
 ];
 function renderDDIA() {
   const P = SD.Progress, g = document.getElementById("ddiaGrid");
