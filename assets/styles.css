@@ -306,3 +306,7 @@ body.offline .offline-pill { display: inline-block; }
   .steps4 { grid-template-columns: 1fr 1fr !important; }
   .big-timer { font-size: 34px !important; }
 }
+
+/* "Read full" button in lesson footers */
+.section-foot .read-full { margin-left: auto; margin-right: 8px; text-decoration: none; }
+@media (max-width: 600px) { .section-foot { flex-wrap: wrap; gap: 8px; } .section-foot .read-full { margin-left: 0; } }

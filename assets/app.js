@@ -47,6 +47,28 @@
   });
 
   // Shared chapter-page wiring: table of contents, "mark as done", reading bar, mobile menu.
+
+  // "Read full" links: open the reader at the page where this section starts in the
+  // user's own PDF copy of the book. Only page numbers are stored here, never book text.
+  const BOOK_PAGES = {"sdi":{"1":[6,8,9,10,12,15,17,20,23,25,26,28],"2":[34,36,36,38,39,39,39,39,40],"3":[43,43,43,44,46,49,50],"4":[52,52,53,54,58,58,60,61,62,52],"5":[72,75,77,79,80,82,85],"6":[88,90,93,94,96,97,99,101,104,105],"7":[111,112,112,113,114,115,117],"8":[120,121,121,124,125,126,124,130],"9":[134,136,136,142,137,137,146],"10":[152,155,153,157,160,160,161],"11":[167,168,172,172,174,175],"12":[179,180,184,186,191,192,194],"13":[201,203,206,209,203,216],"14":[221,223,236,227,229,229,239],"15":[246,248,255,251,257,260,260],"16":[264,264,264,264,265]},"ddia":{"1":[26,28,33,35,40],"2":[50,55,64,71],"3":[94,98,101,112,117],"4":[134,139,142,150],"5":[174,178,183,190,199],"6":[223,228,231,236],"7":[245,256,264,268,273],"8":[296,299,309,317],"9":[346,357,361,374,386],"10":[413,419,425,441],"11":[462,473,486,490,494],"12":[512,521,537,555]}};
+  function addReadFull(lessons) {
+    const m = location.pathname.match(/(chapter|ddia)-(\d+)\.html$/);
+    if (!m) return;
+    const book = m[1] === "ddia" ? "ddia" : "sdi", ch = m[2];
+    const pages = (BOOK_PAGES[book] || {})[ch];
+    if (!pages) return;
+    lessons.forEach((s, i) => {
+      const foot = s.querySelector(".section-foot");
+      if (!foot || pages[i] == null || foot.querySelector(".read-full")) return;
+      const a = document.createElement("a");
+      a.className = "btn read-full"; a.target = "_blank"; a.rel = "noopener";
+      a.href = `reader.html?book=${book}&ch=${ch}&s=${i + 1}&page=${pages[i]}&title=${encodeURIComponent(s.dataset.title)}`;
+      a.textContent = "📖 Read full";
+      a.title = "Open this section in your own copy of the book";
+      foot.querySelector(".mark-done") ? foot.insertBefore(a, foot.querySelector(".mark-done")) : foot.appendChild(a);
+    });
+  }
+
   function initChapter(chapterId) {
     const $ = (s) => document.querySelector(s);
     const $$ = (s) => [...document.querySelectorAll(s)];
@@ -57,6 +79,7 @@
       li.innerHTML = `<a href="#${s.id}" data-id="${s.id}"><span class="chk">${i + 1}</span>${s.dataset.title}</a>`;
       tocList.appendChild(li);
     });
+    addReadFull(lessons);
     function refresh() {
       const done = Progress.chapter(chapterId).sections;
       $$(".toc a[data-id]").forEach(a => {

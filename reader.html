@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Read full · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/styles.css?v=6">
+<script src="assets/app.js?v=5"></script>
+<style>
+  body { margin: 0; }
+  .rd-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .rd-bar .ttl { font-weight: 700; margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .rd-bar .ttl small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
+  .rd-bar input[type=number] { width: 70px; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .rd-wrap { max-width: 980px; margin: 0 auto; padding: 16px 12px 60px; }
+  .rd-page { display: block; margin: 0 auto 14px; max-width: 100%; height: auto; box-shadow: 0 2px 14px rgba(0,0,0,.15); background: #fff; border-radius: 4px; }
+  .rd-card { max-width: 560px; margin: 40px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  .rd-card h1 { font-size: 22px; margin: 0 0 8px; }
+  .rd-card p { color: var(--muted); line-height: 1.6; }
+  .rd-drop { display: block; border: 2px dashed var(--border); border-radius: 12px; padding: 22px; text-align: center; cursor: pointer; margin: 14px 0; }
+  .rd-drop:hover { border-color: var(--accent); }
+  .rd-note { font-size: 13px; color: var(--muted); }
+  .rd-msg { text-align: center; color: var(--muted); padding: 20px; }
+  .rd-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 16px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="rd-bar">
+    <div class="ttl" id="rdTitle">Read full<small id="rdSub"></small></div>
+    <button class="btn" id="rdPrev" aria-label="Previous page">◀</button>
+    <span><input type="number" id="rdNum" min="1" aria-label="Page"> <span id="rdOf" class="rd-note"></span></span>
+    <button class="btn" id="rdNext" aria-label="Next page">▶</button>
+    <button class="btn" id="rdZoomOut" aria-label="Zoom out">−</button>
+    <button class="btn" id="rdZoomIn" aria-label="Zoom in">+</button>
+  </div>
+
+  <div class="rd-card hidden" id="rdPick">
+    <h1 id="rdPickTitle">Choose your copy of the book</h1>
+    <p>"Read full" opens your own PDF of this book at the page where this section starts.
+      Pick the PDF once. It is saved only in this browser on this device and is never uploaded anywhere.</p>
+    <label class="rd-drop" id="rdDrop">
+      <input type="file" id="rdFile" accept="application/pdf,.pdf" hidden>
+      <b>Choose PDF…</b><br><span class="rd-note">or drop the file here</span>
+    </label>
+    <p class="rd-note" id="rdPickErr"></p>
+  </div>
+
+  <div class="rd-wrap hidden" id="rdView">
+    <div class="rd-tools">
+      <button class="btn" id="rdFix" title="Use the page you are on as the start of this section">📌 This page is where the section starts</button>
+      <button class="btn" id="rdReset" title="Go back to the suggested start page">↺ Suggested page</button>
+      <button class="btn" id="rdSwap">Use a different PDF</button>
+    </div>
+    <div id="rdPages"></div>
+    <div class="rd-msg" id="rdMsg"></div>
+  </div>
+
+<script type="module" src="assets/reader.js?v=1"></script>
+</body>
+</html>
