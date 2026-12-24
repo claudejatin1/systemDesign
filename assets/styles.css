@@ -310,3 +310,14 @@ body.offline .offline-pill { display: inline-block; }
 /* "Read full" button in lesson footers */
 .section-foot .read-full { margin-left: auto; margin-right: 8px; text-decoration: none; }
 @media (max-width: 600px) { .section-foot { flex-wrap: wrap; gap: 8px; } .section-foot .read-full { margin-left: 0; } }
+
+/* Completed lessons list on the home page */
+.done-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.done-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); text-decoration: none; min-width: 0; }
+.done-item:hover { border-color: var(--accent); }
+.done-item .chk { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.done-item .txt { flex: 1; min-width: 0; }
+.done-item .txt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.done-item .txt small { color: var(--muted); font-size: 12.5px; }
+.done-item .when { flex: none; color: var(--muted); font-size: 12px; }
+#doneMore.hidden { display: none; }

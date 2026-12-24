@@ -12,7 +12,7 @@
     setSection(chapterId, sectionId, done) {
       const data = this.all();
       const ch = data[chapterId] || { sections: {}, quiz: null };
-      if (done) ch.sections[sectionId] = true; else delete ch.sections[sectionId];
+      if (done) ch.sections[sectionId] = Date.now(); else delete ch.sections[sectionId];
       data[chapterId] = ch; this.save(data);
     },
     setQuiz(chapterId, score, total) {

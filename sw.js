@@ -1,6 +1,6 @@
 // Service worker: precache the whole app so it works offline, then keep it fresh.
 // Bump VERSION whenever any file changes so clients pick up the new cache.
-const VERSION = "sd-studio-v15";
+const VERSION = "sd-studio-v16";
 const ASSETS = [
   "./", "./index.html",
   "./chapter-1.html", "./chapter-2.html", "./chapter-3.html", "./chapter-4.html", "./chapter-5.html", "./chapter-6.html", "./chapter-7.html", "./chapter-8.html", "./chapter-9.html", "./chapter-10.html", "./chapter-11.html", "./chapter-12.html", "./chapter-13.html", "./chapter-14.html", "./chapter-15.html", "./chapter-16.html",

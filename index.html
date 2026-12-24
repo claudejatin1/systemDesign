@@ -13,8 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SD Studio">
-<link rel="stylesheet" href="assets/styles.css?v=6">
-<script src="assets/app.js?v=5"></script>
+<link rel="stylesheet" href="assets/styles.css?v=7">
+<script src="assets/app.js?v=6"></script>
 <style>
   .hero-art { margin-top: 36px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
   .hero-art svg { width: 100%; height: auto; display: block; }
@@ -81,6 +81,13 @@
     <div class="card"><span class="ico">🃏</span><h3>Recall</h3><p>Flip flashcards for the key terms you'll need to explain out loud in an interview.</p></div>
     <div class="card"><span class="ico">✅</span><h3>Check</h3><p>Finish with a quiz. Progress and scores are saved in your browser.</p></div>
   </div>
+</section>
+
+<section class="section-wrap" id="done">
+  <h2>Completed lessons</h2>
+  <p class="sub">Everything you've marked as done, most recent first. Tap one to reopen it.</p>
+  <div class="done-list" id="doneList"></div>
+  <button class="btn hidden" id="doneMore"></button>
 </section>
 
 <section class="section-wrap" id="chapters">
@@ -166,7 +173,41 @@ function renderNotes() {
   }).join("");
 }
 
+// Lesson titles per page, used to list completed lessons.
+const LESSON_INDEX = {"ch1":{"h":"chapter-1.html","l":"System Design · Ch 1","s":{"s1":"Single server setup","s2":"Separate the database","s3":"Vertical vs horizontal scaling","s4":"Load balancer","s5":"Database replication","s6":"Cache","s7":"Content delivery network","s8":"Stateless web tier","s9":"Multiple data centers","s10":"Message queue","s11":"Logging, metrics, automation","s12":"Database scaling and sharding"}},"ch2":{"h":"chapter-2.html","l":"System Design · Ch 2","s":{"s1":"Why estimate at all?","s2":"Powers of two","s3":"Latency numbers","s4":"What the latency numbers teach","s5":"Availability and SLAs","s6":"Estimating traffic (QPS)","s7":"Estimating storage","s8":"Worked example","s9":"Tips and practice drill"}},"ch3":{"h":"chapter-3.html","l":"System Design · Ch 3","s":{"s1":"What interviewers look for","s2":"The four-step framework","s3":"Step 1: Understand the problem","s4":"Step 2: High-level design","s5":"Step 3: Design deep dive","s6":"Step 4: Wrap up","s7":"Dos, don'ts and timing"}},"ch4":{"h":"chapter-4.html","l":"System Design · Ch 4","s":{"s1":"What and why","s2":"Step 1: Requirements","s3":"Where to put it","s4":"Token bucket","s5":"Leaking bucket","s6":"Fixed window counter","s7":"Sliding windows","s8":"Algorithm showdown","s9":"Architecture, rules and headers","s10":"Distributed challenges & wrap-up"}},"ch5":{"h":"chapter-5.html","l":"System Design · Ch 5","s":{"s1":"The rehashing problem","s2":"The hash ring","s3":"Adding and removing servers","s4":"Problems with the basic ring","s5":"Virtual nodes","s6":"Finding affected keys","s7":"Benefits and real-world use"}},"ch6":{"h":"chapter-6.html","l":"System Design · Ch 6","s":{"s1":"What a key-value store is","s2":"The CAP theorem","s3":"Partitioning and replication","s4":"Quorum consensus","s5":"Consistency models","s6":"Versioning and vector clocks","s7":"Failure detection with gossip","s8":"Handling failures","s9":"Architecture","s10":"Write and read paths"}},"ch7":{"h":"chapter-7.html","l":"System Design · Ch 7","s":{"s1":"Requirements","s2":"Multi-master replication","s3":"UUID","s4":"Ticket server","s5":"Snowflake layout","s6":"Timestamp and sequence maths","s7":"Tuning and wrap-up"}},"ch8":{"h":"chapter-8.html","l":"System Design · Ch 8","s":{"s1":"Requirements and estimates","s2":"API endpoints","s3":"301 vs 302 redirects","s4":"Data model and code length","s5":"Approach A: hash + collision","s6":"Approach B: base 62","s7":"Deep dive: shorten and redirect","s8":"Wrap-up"}},"ch9":{"h":"chapter-9.html","l":"System Design · Ch 9","s":{"s1":"Uses and requirements","s2":"The crawl pipeline","s3":"BFS and politeness","s4":"Priority and freshness","s5":"The HTML downloader","s6":"Duplicates and traps","s7":"Robustness and wrap-up"}},"ch10":{"h":"chapter-10.html","l":"System Design · Ch 10","s":{"s1":"Channels and requirements","s2":"Collecting contact info","s3":"A naive first design","s4":"Queues per channel","s5":"Never lose, rarely repeat","s6":"Templates, settings, rate limits","s7":"Security and tracking"}},"ch11":{"h":"chapter-11.html","l":"System Design · Ch 11","s":{"s1":"Scope and API","s2":"Publishing a post","s3":"Push or pull?","s4":"Inside the fan-out service","s5":"Reading the feed","s6":"Cache tiers"}},"ch12":{"h":"chapter-12.html","l":"System Design · Ch 12","s":{"s1":"Scope","s2":"Getting messages to the receiver","s3":"Stateful and stateless parts","s4":"Storing messages","s5":"One-on-one and sync","s6":"Small group chat","s7":"Online presence"}},"ch13":{"h":"chapter-13.html","l":"System Design · Ch 13","s":{"s1":"Scope and scale","s2":"A first version","s3":"The trie","s4":"Making the trie fast","s5":"Gathering data","s6":"Filtering and scaling"}},"ch14":{"h":"chapter-14.html","l":"System Design · Ch 14","s":{"s1":"Scope and cost","s2":"The upload flow","s3":"Faster, safer uploads","s4":"Watching","s5":"Transcoding","s6":"Inside the transcoder","s7":"Cutting cost"}},"ch15":{"h":"chapter-15.html","l":"System Design · Ch 15","s":{"s1":"Scope and scale","s2":"From one server to many","s3":"Blocks and delta sync","s4":"Consistency and conflicts","s5":"Upload and download flows","s6":"Saving storage","s7":"Handling failures"}},"ch16":{"h":"chapter-16.html","l":"System Design · Ch 16","s":{"s1":"Patterns you've learned","s2":"Practice prompts","s3":"Match the fix to the problem","s4":"Your progress","s5":"Keep reading"}},"ddia-1":{"h":"ddia-1.html","l":"DDIA · Ch 1","s":{"s1":"Data systems","s2":"Reliability","s3":"Scalability: load","s4":"Scalability: performance","s5":"Maintainability"}},"ddia-2":{"h":"ddia-2.html","l":"DDIA · Ch 2","s":{"s1":"Relational vs document","s2":"Relationships","s3":"Query languages","s4":"Graph models"}},"ddia-3":{"h":"ddia-3.html","l":"DDIA · Ch 3","s":{"s1":"Logs and hash indexes","s2":"SSTables and LSM-trees","s3":"B-trees","s4":"OLTP vs OLAP","s5":"Column storage"}},"ddia-4":{"h":"ddia-4.html","l":"DDIA · Ch 4","s":{"s1":"Encoding basics","s2":"Schemas and field tags","s3":"Compatibility","s4":"Modes of dataflow"}},"ddia-5":{"h":"ddia-5.html","l":"DDIA · Ch 5","s":{"s1":"Leaders and followers","s2":"Failover","s3":"Replication lag","s4":"Multi-leader","s5":"Leaderless"}},"ddia-6":{"h":"ddia-6.html","l":"DDIA · Ch 6","s":{"s1":"Partitioning key-value data","s2":"Secondary indexes","s3":"Rebalancing","s4":"Request routing"}},"ddia-7":{"h":"ddia-7.html","l":"DDIA · Ch 7","s":{"s1":"What ACID means","s2":"Read committed and snapshots","s3":"Lost updates","s4":"Write skew and phantoms","s5":"Serializability"}},"ddia-8":{"h":"ddia-8.html","l":"DDIA · Ch 8","s":{"s1":"Partial failures","s2":"Unreliable networks","s3":"Unreliable clocks","s4":"Process pauses and truth"}},"ddia-9":{"h":"ddia-9.html","l":"DDIA · Ch 9","s":{"s1":"Linearizability","s2":"The cost of linearizability","s3":"Ordering and causality","s4":"Distributed transactions","s5":"Consensus"}},"ddia-10":{"h":"ddia-10.html","l":"DDIA · Ch 10","s":{"s1":"Unix pipelines","s2":"MapReduce","s3":"Joins in batch jobs","s4":"Beyond MapReduce"}},"ddia-11":{"h":"ddia-11.html","l":"DDIA · Ch 11","s":{"s1":"Delivering events","s2":"Databases and streams","s3":"Processing streams","s4":"Reasoning about time","s5":"Joins and fault tolerance"}},"ddia-12":{"h":"ddia-12.html","l":"DDIA · Ch 12","s":{"s1":"Data integration","s2":"Unbundling databases","s3":"Aiming for correctness","s4":"Doing the right thing"}},"notes-fundamentals":{"h":"notes-fundamentals.html","l":"Notes · Fundamentals","s":{"s1":"Core trade-offs","s2":"CAP and consistency","s3":"Availability","s4":"Networking edge","s5":"Application layer","s6":"Databases","s7":"Caching","s8":"Asynchronism","s9":"Communication","s10":"Security and approach"}},"notes-lld":{"h":"notes-lld.html","l":"Notes · Low-level design","s":{"s1":"OOP fundamentals","s2":"Class relationships","s3":"Design principles","s4":"Design patterns","s5":"UML in five minutes","s6":"Concurrency basics","s7":"Answering an LLD problem","s8":"Practice problems"}},"notes-interview-prep":{"h":"notes-interview-prep.html","l":"Notes · Interview prep","s":{"s1":"Plan your prep","s2":"Resume and outreach","s3":"Online assessments","s4":"Coding patterns","s5":"The 45-minute coding round","s6":"Behavioural interviews","s7":"Design rounds","s8":"Offers"}}};
+let doneShowAll = false;
+function renderDone() {
+  const all = SD.Progress.all(), items = [];
+  Object.entries(LESSON_INDEX).forEach(([pid, pg]) => {
+    const secs = (all[pid] && all[pid].sections) || {};
+    Object.keys(pg.s).forEach((sid, order) => {
+      if (!secs[sid]) return;
+      // Newer marks store a timestamp; older ones are just true and go after them, in book order.
+      items.push({ pid, sid, pg, t: typeof secs[sid] === "number" ? secs[sid] : 0, order });
+    });
+  });
+  const pageOrder = Object.keys(LESSON_INDEX);
+  items.sort((a, b) => (b.t - a.t) || (pageOrder.indexOf(a.pid) - pageOrder.indexOf(b.pid)) || (a.order - b.order));
+  const list = document.getElementById("doneList"), more = document.getElementById("doneMore");
+  if (!items.length) {
+    list.innerHTML = '<p class="sub">Nothing yet. Use "Mark as done" at the end of a lesson and it will show up here.</p>';
+    more.classList.add("hidden"); return;
+  }
+  const LIMIT = 8, shown = doneShowAll ? items : items.slice(0, LIMIT);
+  const when = t => {
+    if (!t) return "";
+    const d = new Date(t), now = new Date();
+    return d.toDateString() === now.toDateString() ? "Today " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString([], { day: "numeric", month: "short" });
+  };
+  list.innerHTML = shown.map(i => `<a class="done-item" href="${i.pg.h}#${i.sid}">
+      <span class="chk">✓</span><span class="txt"><b>${i.pg.s[i.sid]}</b><small>${i.pg.l}</small></span><span class="when">${when(i.t)}</span></a>`).join("");
+  more.classList.toggle("hidden", items.length <= LIMIT);
+  more.textContent = doneShowAll ? "Show fewer" : `Show all ${items.length}`;
+  more.onclick = () => { doneShowAll = !doneShowAll; renderDone(); };
+}
+
 function render() {
+  renderDone();
   renderDDIA();
   renderNotes();
   const P = SD.Progress;
