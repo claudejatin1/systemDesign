@@ -69,6 +69,25 @@
     });
   }
 
+  // Sections that have a runnable code example on code.html (id = page-section).
+  const CODE_MAP = {"chapter-1":["s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","s12"],"chapter-2":["s2","s3","s5","s6","s7"],"chapter-4":["s4","s5","s6","s7","s9","s10"],"chapter-5":["s1","s2","s3","s5","s6"],"chapter-6":["s3","s4","s6","s7","s8","s10"],"chapter-7":["s3","s4","s5","s6"],"chapter-8":["s3","s5","s6","s7"],"chapter-9":["s3","s4","s6","s7"],"chapter-10":["s4","s5","s6"],"chapter-11":["s3","s4","s5"],"chapter-12":["s2","s4","s5","s7"],"chapter-13":["s3","s4","s5","s6"],"chapter-14":["s3","s6"],"chapter-15":["s3","s4","s6"],"ddia-1":["s2","s3","s4","s5"],"ddia-2":["s1","s2","s3","s4"],"ddia-3":["s1","s2","s3","s4","s5"],"ddia-4":["s1","s2","s3","s4"],"ddia-5":["s1","s2","s3","s4","s5"],"ddia-6":["s1","s2","s3","s4"],"ddia-7":["s1","s2","s3","s4","s5"],"ddia-8":["s2","s3","s4"],"ddia-9":["s1","s2","s3","s4","s5"],"ddia-10":["s1","s2","s3","s4"],"ddia-11":["s1","s2","s3","s4","s5"],"ddia-12":["s1","s2","s3","s4"],"notes-fundamentals":["s1","s2","s3","s4","s5","s6","s7","s8","s9","s10"],"notes-lld":["s1","s2","s3","s4","s6","s7","s8"],"notes-interview-prep":["s3","s4","s5"]};
+  function addCodeLinks(lessons) {
+    const m = location.pathname.match(/([\w-]+)\.html$/);
+    const secs = m && CODE_MAP[m[1]];
+    if (!secs) return;
+    lessons.forEach(s => {
+      const foot = s.querySelector(".section-foot");
+      if (!foot || !secs.includes(s.id) || foot.querySelector(".code-link")) return;
+      const a = document.createElement("a");
+      a.className = "btn code-link"; a.target = "_blank"; a.rel = "noopener";
+      a.href = `code.html?id=${m[1]}-${s.id}`;
+      a.textContent = "💻 Code example";
+      a.title = "Open a runnable code example for this section";
+      const before = foot.querySelector(".read-full") || foot.querySelector(".mark-done");
+      before ? foot.insertBefore(a, before) : foot.appendChild(a);
+    });
+  }
+
   function initChapter(chapterId) {
     const $ = (s) => document.querySelector(s);
     const $$ = (s) => [...document.querySelectorAll(s)];
@@ -79,6 +98,7 @@
       li.innerHTML = `<a href="#${s.id}" data-id="${s.id}"><span class="chk">${i + 1}</span>${s.dataset.title}</a>`;
       tocList.appendChild(li);
     });
+    addCodeLinks(lessons);
     addReadFull(lessons);
     function refresh() {
       const done = Progress.chapter(chapterId).sections;

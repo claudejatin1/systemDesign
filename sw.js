@@ -1,6 +1,6 @@
 // Service worker: precache the whole app so it works offline, then keep it fresh.
 // Bump VERSION whenever any file changes so clients pick up the new cache.
-const VERSION = "sd-studio-v16";
+const VERSION = "sd-studio-v17";
 const ASSETS = [
   "./", "./index.html",
   "./chapter-1.html", "./chapter-2.html", "./chapter-3.html", "./chapter-4.html", "./chapter-5.html", "./chapter-6.html", "./chapter-7.html", "./chapter-8.html", "./chapter-9.html", "./chapter-10.html", "./chapter-11.html", "./chapter-12.html", "./chapter-13.html", "./chapter-14.html", "./chapter-15.html", "./chapter-16.html",
@@ -11,7 +11,7 @@ const ASSETS = [
   "./assets/styles.css", "./assets/app.js", "./assets/ring.js",
   "./assets/chapter-1.js", "./assets/chapter-2.js", "./assets/chapter-3.js", "./assets/chapter-4.js", "./assets/chapter-5.js", "./assets/chapter-6.js", "./assets/chapter-7.js", "./assets/chapter-8.js", "./assets/chapter-9.js", "./assets/chapter-10.js", "./assets/chapter-11.js", "./assets/chapter-12.js", "./assets/chapter-13.js", "./assets/chapter-14.js", "./assets/chapter-15.js", "./assets/chapter-16.js",
   "./assets/favicon.svg", "./assets/icons/icon-192.png", "./assets/icons/icon-512.png", "./assets/icons/maskable-512.png", "./assets/icons/apple-touch-180.png",
-  "./reader.html", "./assets/reader.js", "./assets/vendor/pdfjs/pdf.min.mjs", "./assets/vendor/pdfjs/pdf.worker.min.mjs",
+  "./reader.html", "./code.html", "./assets/code-page.js", "./assets/code/sdi.js", "./assets/code/ddia.js", "./assets/code/notes.js", "./assets/reader.js", "./assets/vendor/pdfjs/pdf.min.mjs", "./assets/vendor/pdfjs/pdf.worker.min.mjs",
   "./manifest.webmanifest"
 ];
 

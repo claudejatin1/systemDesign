@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Code example · System Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-180.png">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/styles.css?v=8">
+<script src="assets/app.js?v=7"></script>
+<style>
+  .cx-wrap { max-width: 980px; margin: 0 auto; padding: 18px 16px 60px; }
+  .cx-crumb { font-size: 14px; color: var(--muted); margin: 6px 0 4px; }
+  .cx-crumb a { color: var(--accent); text-decoration: none; }
+  .cx-wrap h1 { font-size: 28px; margin: 4px 0 10px; line-height: 1.25; }
+  .cx-intro { line-height: 1.7; }
+  .cx-intro code, .cx-take code { font-family: var(--mono); background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+  .cx-box { margin: 18px 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); }
+  .cx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .cx-head .lang { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-right: auto; }
+  pre.cx-code { margin: 0; padding: 16px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.65; tab-size: 2; }
+  pre.cx-code[contenteditable="true"] { outline: 2px solid var(--accent-soft); }
+  .tk-k { color: #7c3aed; font-weight: 600; } .tk-s { color: #059669; } .tk-c { color: #94a3b8; font-style: italic; } .tk-n { color: #d97706; } .tk-f { color: #2563eb; }
+  [data-theme="dark"] .tk-k { color: #c4b5fd; } [data-theme="dark"] .tk-s { color: #6ee7b7; } [data-theme="dark"] .tk-f { color: #93c5fd; } [data-theme="dark"] .tk-n { color: #fcd34d; }
+  .cx-out { margin: 0; padding: 14px 16px; font-family: var(--mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; background: #0f172a; color: #e2e8f0; min-height: 44px; max-height: 420px; overflow: auto; }
+  .cx-out .err { color: #fca5a5; } .cx-out .dim { color: #94a3b8; }
+  .cx-take { line-height: 1.7; padding-left: 20px; }
+  .cx-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 26px; }
+  .cx-nav a { text-decoration: none; }
+  .cx-list a { display: block; padding: 8px 0; color: var(--text); text-decoration: none; border-bottom: 1px dashed var(--border); }
+  .cx-list a:hover { color: var(--accent); }
+  .cx-list h3 { margin: 22px 0 4px; font-size: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><img class="logo" src="assets/favicon.svg?v=2" alt=""> System Design Studio</a>
+  <span class="spacer"></span>
+  <a class="icon-btn" href="code.html" style="text-decoration:none">💻 All examples</a>
+  <a class="icon-btn" href="index.html" style="text-decoration:none">⌂ Home</a>
+  <span class="offline-pill">Offline</span>
+  <button class="icon-btn install-btn" id="installBtn" title="Install as an app">⬇ Install</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle dark mode">◐</button>
+</header>
+<main class="cx-wrap" id="cx"></main>
+<script src="assets/code/sdi.js?v=1"></script>
+<script src="assets/code/ddia.js?v=1"></script>
+<script src="assets/code/notes.js?v=1"></script>
+<script src="assets/code-page.js?v=1"></script>
+</body>
+</html>

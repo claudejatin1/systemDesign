@@ -308,8 +308,10 @@ body.offline .offline-pill { display: inline-block; }
 }
 
 /* "Read full" button in lesson footers */
+.section-foot .code-link { margin-left: auto; margin-right: 8px; text-decoration: none; }
+.section-foot .code-link + .read-full { margin-left: 0; }
 .section-foot .read-full { margin-left: auto; margin-right: 8px; text-decoration: none; }
-@media (max-width: 600px) { .section-foot { flex-wrap: wrap; gap: 8px; } .section-foot .read-full { margin-left: 0; } }
+@media (max-width: 600px) { .section-foot { flex-wrap: wrap; gap: 8px; } .section-foot .read-full, .section-foot .code-link { margin-left: 0; } }
 
 /* Completed lessons list on the home page */
 .done-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-bottom: 12px; }
